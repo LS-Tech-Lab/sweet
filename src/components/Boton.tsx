@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
-import { colores } from '../theme';
+import { colores, radio } from '../theme';
 
 interface Props {
   titulo: string;
@@ -7,31 +7,28 @@ interface Props {
   variante?: 'primario' | 'secundario' | 'peligro';
   deshabilitado?: boolean;
   cargando?: boolean;
+  compacto?: boolean;
 }
 
-export function Boton({ titulo, onPress, variante = 'primario', deshabilitado, cargando }: Props) {
+export function Boton({ titulo, onPress, variante = 'primario', deshabilitado, cargando, compacto }: Props) {
   const primario = variante === 'primario';
   const peligro = variante === 'peligro';
+  const fondo = primario ? colores.primario : peligro ? colores.peligroSuave : colores.primarioSuave;
+  const color = primario ? colores.primarioTexto : peligro ? colores.peligro : colores.primarioOscuro;
   return (
     <Pressable
       onPress={onPress}
       disabled={deshabilitado || cargando}
       style={({ pressed }) => [
         estilos.base,
-        primario && { backgroundColor: colores.primario, borderColor: colores.primario },
-        peligro && { borderColor: colores.peligro },
-        (pressed || deshabilitado) && { opacity: 0.6 },
+        { backgroundColor: fondo, minHeight: compacto ? 46 : 52, paddingHorizontal: compacto ? 8 : 18 },
+        (pressed || deshabilitado) && { opacity: 0.65 },
       ]}
     >
       {cargando ? (
-        <ActivityIndicator color={primario ? colores.primarioTexto : colores.primario} />
+        <ActivityIndicator color={color} />
       ) : (
-        <Text
-          style={[
-            estilos.texto,
-            { color: primario ? colores.primarioTexto : peligro ? colores.peligro : colores.texto },
-          ]}
-        >
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[estilos.texto, { color, fontSize: compacto ? 15 : 16 }]}>
           {titulo}
         </Text>
       )}
@@ -40,15 +37,6 @@ export function Boton({ titulo, onPress, variante = 'primario', deshabilitado, c
 }
 
 const estilos = StyleSheet.create({
-  base: {
-    minHeight: 46,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colores.borde,
-    backgroundColor: colores.tarjeta,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-  },
-  texto: { fontSize: 16, fontWeight: '600' },
+  base: { borderRadius: radio.m, alignItems: 'center', justifyContent: 'center' },
+  texto: { fontWeight: '700' },
 });

@@ -6,7 +6,7 @@ import { Tarjeta } from '../../src/components/Tarjeta';
 import { Vacio } from '../../src/components/Vacio';
 import { listarClientes } from '../../src/db/repos/clientes';
 import { useCargar } from '../../src/hooks/useCargar';
-import { colores } from '../../src/theme';
+import { colores, radio } from '../../src/theme';
 
 export default function Clientes() {
   const router = useRouter();
@@ -16,55 +16,72 @@ export default function Clientes() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colores.fondo }}>
-      <View style={{ padding: 16, paddingBottom: 4 }}>
-        <TextInput
-          value={busqueda}
-          onChangeText={setBusqueda}
-          placeholder="Buscar cliente"
-          placeholderTextColor={colores.suave}
+      <View style={{ paddingHorizontal: 20, paddingVertical: 8 }}>
+        <View
           style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
             backgroundColor: colores.tarjeta,
-            borderWidth: 1,
+            borderWidth: 1.5,
             borderColor: colores.borde,
-            borderRadius: 10,
-            paddingHorizontal: 12,
-            paddingVertical: 10,
-            fontSize: 16,
+            borderRadius: radio.m,
+            paddingHorizontal: 14,
           }}
-        />
+        >
+          <Ionicons name="search-outline" size={18} color={colores.suave} />
+          <TextInput
+            value={busqueda}
+            onChangeText={setBusqueda}
+            placeholder="Buscar cliente"
+            placeholderTextColor="#B8A89E"
+            style={{ flex: 1, paddingVertical: 12, fontSize: 16, color: colores.texto }}
+          />
+        </View>
       </View>
-      {!!error && <Text style={{ color: colores.peligro, padding: 16 }}>{error}</Text>}
+      {!!error && <Text style={{ color: colores.peligro, padding: 20 }}>{error}</Text>}
       <FlatList
         data={lista}
         keyExtractor={(c) => String(c.id)}
-        contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 100 }}
-        ListEmptyComponent={cargando ? undefined : <Vacio texto="Aún no hay clientes. Toca + para agregar uno." />}
+        contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 12, paddingBottom: 110 }}
+        ListEmptyComponent={cargando ? undefined : <Vacio icono="people-outline" texto="Aún no hay clientes. Toca + para agregar uno." />}
         renderItem={({ item }) => (
-          <Tarjeta onPress={() => router.push(`/cliente/${item.id}`)}>
-            <Text style={{ fontSize: 17, fontWeight: '700', color: colores.texto }}>{item.nombre}</Text>
-            {!!item.telefono && <Text style={{ color: colores.suave }}>{item.telefono}</Text>}
-            <Text style={{ color: colores.suave, fontSize: 13 }}>
-              {item.total_encargos} {item.total_encargos === 1 ? 'encargo' : 'encargos'}
-            </Text>
+          <Tarjeta onPress={() => router.push(`/cliente/${item.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colores.primarioSuave, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 18, fontWeight: '800', color: colores.primarioOscuro }}>{item.nombre.trim().charAt(0).toUpperCase()}</Text>
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ fontSize: 17, fontWeight: '700', color: colores.texto }}>{item.nombre}</Text>
+              <Text style={{ color: colores.suave, fontSize: 13 }}>
+                {item.telefono ? `${item.telefono} · ` : ''}
+                {item.total_encargos} {item.total_encargos === 1 ? 'encargo' : 'encargos'}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#C9B9AF" />
           </Tarjeta>
         )}
       />
       <Pressable
         onPress={() => router.push('/cliente/nuevo')}
-        style={{
+        style={({ pressed }) => ({
           position: 'absolute',
           right: 20,
           bottom: 20,
-          width: 56,
-          height: 56,
-          borderRadius: 28,
+          width: 60,
+          height: 60,
+          borderRadius: 30,
           backgroundColor: colores.primario,
           alignItems: 'center',
           justifyContent: 'center',
-          elevation: 4,
-        }}
+          shadowColor: colores.primario,
+          shadowOpacity: 0.35,
+          shadowRadius: 12,
+          shadowOffset: { width: 0, height: 6 },
+          elevation: 6,
+          transform: [{ scale: pressed ? 0.95 : 1 }],
+        })}
       >
-        <Ionicons name="add" size={30} color={colores.primarioTexto} />
+        <Ionicons name="add" size={32} color={colores.primarioTexto} />
       </Pressable>
     </View>
   );

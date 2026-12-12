@@ -29,7 +29,7 @@ export function SelectorFecha({ etiqueta = 'Fecha', fecha, onChange }: Props) {
               backgroundColor: colores.tarjeta,
               borderWidth: 1,
               borderColor: colores.borde,
-              borderRadius: 10,
+              borderRadius: 14,
               paddingHorizontal: 12,
               paddingVertical: 12,
             }}

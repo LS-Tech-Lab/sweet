@@ -6,7 +6,7 @@ export function Pantalla({ children }: { children: ReactNode }) {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colores.fondo }}
-      contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}
+      contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 48 }}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
     >

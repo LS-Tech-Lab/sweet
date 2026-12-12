@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Repostería",
+    "name": "Sweet Mila's",
     "slug": "reposteria",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -24,6 +24,7 @@
       "expo-sqlite",
       "expo-sharing",
       "@react-native-community/datetimepicker",
+<<<<<<< HEAD
       [
         "expo-notifications",
         {
@@ -42,5 +43,9 @@
       }
     },
     "owner": "ls-tech-labs-team"
+=======
+      ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#E24294" }]
+    ]
+>>>>>>> 3b8bf3005372ef174ae426ae0f222afecd4ed2fa
   }
 }

@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import { Text, View } from 'react-native';
-import { colores } from '../theme';
+import { colores, radio } from '../theme';
 
 interface Props {
   titulo: string;
@@ -10,10 +10,14 @@ interface Props {
 
 export function Seccion({ titulo, detalle, children }: Props) {
   return (
-    <View style={{ gap: 10, marginTop: 8 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <Text style={{ fontSize: 16, fontWeight: '700', color: colores.texto }}>{titulo}</Text>
-        {!!detalle && <Text style={{ fontSize: 13, color: colores.suave, fontWeight: '600' }}>{detalle}</Text>}
+    <View style={{ gap: 12, marginTop: 10 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontSize: 18, fontWeight: '800', color: colores.texto }}>{titulo}</Text>
+        {!!detalle && (
+          <View style={{ backgroundColor: colores.primarioSuave, borderRadius: radio.pill, paddingHorizontal: 10, paddingVertical: 3 }}>
+            <Text style={{ fontSize: 12, color: colores.primarioOscuro, fontWeight: '700' }}>{detalle}</Text>
+          </View>
+        )}
       </View>
       {children}
     </View>

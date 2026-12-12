@@ -44,9 +44,21 @@ export default function Hoy() {
 
   return (
     <Pantalla>
-      <Text style={{ fontSize: 22, fontWeight: '700', color: colores.texto }}>
+      <Text style={{ fontSize: 15, fontWeight: '600', color: colores.suave }}>
         {fechaHoy.charAt(0).toUpperCase() + fechaHoy.slice(1)}
       </Text>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <Tarjeta style={{ flex: 1 }}>
+          <Text style={{ fontSize: 13, color: colores.suave, fontWeight: '600' }}>Entregas hoy</Text>
+          <Text style={{ fontSize: 30, fontWeight: '800', color: colores.primario }}>{deHoy.length}</Text>
+        </Tarjeta>
+        <Tarjeta style={{ flex: 1 }}>
+          <Text style={{ fontSize: 13, color: colores.suave, fontWeight: '600' }}>Por cobrar</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 30, fontWeight: '800', color: colores.marron }}>
+            {dinero(porCobrar)}
+          </Text>
+        </Tarjeta>
+      </View>
       {!!error && <Text style={{ color: colores.peligro }}>{error}</Text>}
 
       {atrasados.length > 0 && (

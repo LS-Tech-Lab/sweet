@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import { colores } from '../theme';
+import { colores, radio, sombra } from '../theme';
 
 interface Props {
   children: ReactNode;
@@ -11,7 +11,7 @@ interface Props {
 export function Tarjeta({ children, onPress, style }: Props) {
   if (onPress) {
     return (
-      <Pressable onPress={onPress} style={({ pressed }) => [estilos.base, pressed && { opacity: 0.7 }, style]}>
+      <Pressable onPress={onPress} style={({ pressed }) => [estilos.base, pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] }, style]}>
         {children}
       </Pressable>
     );
@@ -22,10 +22,11 @@ export function Tarjeta({ children, onPress, style }: Props) {
 const estilos = StyleSheet.create({
   base: {
     backgroundColor: colores.tarjeta,
-    borderRadius: 12,
+    borderRadius: radio.l,
     borderWidth: 1,
     borderColor: colores.borde,
-    padding: 14,
-    gap: 6,
+    padding: 16,
+    gap: 8,
+    ...sombra,
   },
 });

@@ -83,13 +83,13 @@ export default function Caja() {
     <Pantalla>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Boton titulo="+ Pago" onPress={() => router.push('/registro/pago')} />
+          <Boton compacto titulo="+ Pago" onPress={() => router.push('/registro/pago')} />
         </View>
         <View style={{ flex: 1 }}>
-          <Boton titulo="+ Compra" variante="secundario" onPress={() => router.push('/registro/compra')} />
+          <Boton compacto titulo="+ Compra" variante="secundario" onPress={() => router.push('/registro/compra')} />
         </View>
         <View style={{ flex: 1 }}>
-          <Boton titulo="+ Gasto" variante="secundario" onPress={() => router.push('/registro/gasto')} />
+          <Boton compacto titulo="+ Gasto" variante="secundario" onPress={() => router.push('/registro/gasto')} />
         </View>
       </View>
       {!!error && <Text style={{ color: colores.peligro }}>{error}</Text>}

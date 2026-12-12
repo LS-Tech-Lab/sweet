@@ -64,7 +64,8 @@ export default function RootLayout() {
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colores.fondo },
-          headerTintColor: colores.texto,
+          headerTintColor: colores.marron,
+          headerTitleStyle: { fontWeight: '700', color: colores.texto },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: colores.fondo },
         }}
