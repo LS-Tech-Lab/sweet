@@ -35,7 +35,7 @@ export function SelectorCliente({ valor, onChange, error }: Props) {
           backgroundColor: colores.tarjeta,
           borderWidth: 1,
           borderColor: error ? colores.peligro : colores.borde,
-          borderRadius: 10,
+          borderRadius: 14,
           paddingHorizontal: 12,
           paddingVertical: 12,
         }}
@@ -57,7 +57,7 @@ export function SelectorCliente({ valor, onChange, error }: Props) {
               backgroundColor: colores.tarjeta,
               borderWidth: 1,
               borderColor: colores.borde,
-              borderRadius: 10,
+              borderRadius: 14,
               paddingHorizontal: 12,
               paddingVertical: 10,
               fontSize: 16,

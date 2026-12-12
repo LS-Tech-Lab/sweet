@@ -1,4 +1,4 @@
-# Repostería — control de encargos (local-first)
+# Sweet Mila's — control de encargos (local-first)
 
 App móvil personal para agendar encargos de tortas y mini dulces, con recordatorios automáticos,
 clientes, pagos/abonos, compras, gastos y un balance simple.
@@ -122,3 +122,8 @@ Al crear o editar un encargo se programan (hora local):
 ## TODO — Fase 2 del producto (post-MVP, no implementado)
 - **Recetas y costeo por ingrediente**: tablas de ingredientes, recetas y costos (migración v2 en `src/db/migrations.ts`), costo y margen por encargo, y lista de compras derivada de los encargos.
 - Otros candidatos: selector de mes en Caja, recordatorios configurables, buscador de encargos, mensaje de WhatsApp prellenado al cliente.
+
+## Marca y diseño
+- Nombre visible: **Sweet Mila's** (`name` en `app.json`). `slug` y `android.package` NO se cambian para conservar el proyecto de EAS y poder actualizar la app instalada sin perder datos.
+- Paleta del logo en `src/theme.ts`: rosa `#E24294`, marrón `#5C3A21`, fondo `#FFF9FC`.
+- Íconos en `assets/` generados desde el cupcake del logo (sin letras): `icon.png`, `android-icon-*.png`, `splash-icon.png`, `favicon.png`, `cupcake.png` (cabecera) y `notification-icon.png` (ícono blanco de notificaciones).

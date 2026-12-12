@@ -1,21 +1,37 @@
 import { Estado } from './types';
 
+// Paleta tomada del logo de Sweet Mila's: rosa frambuesa + marrón chocolate.
 export const colores = {
-  fondo: '#F7F5F2',
+  fondo: '#FFF9FC',
   tarjeta: '#FFFFFF',
-  borde: '#E6E1DA',
-  texto: '#2B2623',
-  suave: '#7A716A',
-  primario: '#8A5A44',
+  borde: '#F3E3EB',
+  texto: '#3B2415',
+  suave: '#8C7A70',
+  primario: '#E24294',
+  primarioOscuro: '#C42E7C',
+  primarioSuave: '#FDE7F2',
   primarioTexto: '#FFFFFF',
-  peligro: '#B3402F',
-  exito: '#4F7A5A',
+  marron: '#5C3A21',
+  peligro: '#C8372D',
+  peligroSuave: '#FDECEA',
+  exito: '#2F8F68',
+  exitoSuave: '#E4F5EE',
 };
 
+export const radio = { s: 10, m: 14, l: 20, pill: 999 };
+
+export const sombra = {
+  shadowColor: '#5C3A21',
+  shadowOpacity: 0.07,
+  shadowRadius: 12,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 2,
+} as const;
+
 export const colorEstado: Record<Estado, { fondo: string; texto: string }> = {
-  pendiente: { fondo: '#F1E8D8', texto: '#7A5A1E' },
-  en_preparacion: { fondo: '#E3E8F3', texto: '#34507F' },
-  listo: { fondo: '#E0EFE4', texto: '#3B6B49' },
-  entregado: { fondo: '#ECEAE6', texto: '#6B645D' },
-  cancelado: { fondo: '#F6E0DC', texto: '#9A3B2D' },
+  pendiente: { fondo: '#FFF1D6', texto: '#9A6A00' },
+  en_preparacion: { fondo: '#FDE7F2', texto: '#C42E7C' },
+  listo: { fondo: '#E4F5EE', texto: '#2F8F68' },
+  entregado: { fondo: '#F1ECE8', texto: '#7A675B' },
+  cancelado: { fondo: '#FDECEA', texto: '#C8372D' },
 };

@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
+import { Chip } from '../../src/components/Chip';
 import { TarjetaEncargo } from '../../src/components/TarjetaEncargo';
 import { Vacio } from '../../src/components/Vacio';
 import { FiltroEncargos, listarEncargos } from '../../src/db/repos/encargos';
@@ -22,51 +23,42 @@ export default function Encargos() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colores.fondo }}>
-      <View style={{ flexDirection: 'row', gap: 8, padding: 16, paddingBottom: 4 }}>
-        {FILTROS.map((f) => {
-          const activo = f.valor === filtro;
-          return (
-            <Pressable
-              key={f.valor}
-              onPress={() => setFiltro(f.valor)}
-              style={{
-                paddingHorizontal: 12,
-                paddingVertical: 7,
-                borderRadius: 20,
-                borderWidth: 1,
-                borderColor: activo ? colores.primario : colores.borde,
-                backgroundColor: activo ? colores.primario : colores.tarjeta,
-              }}
-            >
-              <Text style={{ color: activo ? colores.primarioTexto : colores.texto, fontSize: 13, fontWeight: '600' }}>{f.texto}</Text>
-            </Pressable>
-          );
-        })}
+      <View style={{ height: 56 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 8, gap: 8, alignItems: 'center' }}>
+          {FILTROS.map((f) => (
+            <Chip key={f.valor} etiqueta={f.texto} activo={f.valor === filtro} onPress={() => setFiltro(f.valor)} />
+          ))}
+        </ScrollView>
       </View>
-      {!!error && <Text style={{ color: colores.peligro, padding: 16 }}>{error}</Text>}
+      {!!error && <Text style={{ color: colores.peligro, padding: 20 }}>{error}</Text>}
       <FlatList
         data={datos}
         keyExtractor={(e) => String(e.id)}
-        contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 100 }}
-        ListEmptyComponent={cargando ? undefined : <Vacio texto="No hay encargos aquí. Toca + para crear uno." />}
+        contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 14, paddingBottom: 110 }}
+        ListEmptyComponent={cargando ? undefined : <Vacio icono="receipt-outline" texto="No hay encargos aquí. Toca + para crear uno." />}
         renderItem={({ item }) => <TarjetaEncargo encargo={item} onPress={() => router.push(`/encargo/${item.id}`)} />}
       />
       <Pressable
         onPress={() => router.push('/encargo/nuevo')}
-        style={{
+        style={({ pressed }) => ({
           position: 'absolute',
           right: 20,
           bottom: 20,
-          width: 56,
-          height: 56,
-          borderRadius: 28,
+          width: 60,
+          height: 60,
+          borderRadius: 30,
           backgroundColor: colores.primario,
           alignItems: 'center',
           justifyContent: 'center',
-          elevation: 4,
-        }}
+          shadowColor: colores.primario,
+          shadowOpacity: 0.35,
+          shadowRadius: 12,
+          shadowOffset: { width: 0, height: 6 },
+          elevation: 6,
+          transform: [{ scale: pressed ? 0.95 : 1 }],
+        })}
       >
-        <Ionicons name="add" size={30} color={colores.primarioTexto} />
+        <Ionicons name="add" size={32} color={colores.primarioTexto} />
       </Pressable>
     </View>
   );

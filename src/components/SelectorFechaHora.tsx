@@ -59,7 +59,7 @@ const boton = {
   backgroundColor: colores.tarjeta,
   borderWidth: 1,
   borderColor: colores.borde,
-  borderRadius: 10,
+  borderRadius: 14,
   paddingHorizontal: 12,
   paddingVertical: 12,
 } as const;

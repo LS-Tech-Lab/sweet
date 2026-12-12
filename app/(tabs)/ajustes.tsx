@@ -110,7 +110,7 @@ export default function Ajustes() {
       <Seccion titulo="Acerca de">
         <Tarjeta>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ color: colores.suave }}>Versión de la app</Text>
+            <Text style={{ color: colores.suave }}>Sweet Mila's · versión</Text>
             <Text style={{ color: colores.texto, fontWeight: '600' }}>{Constants.expoConfig?.version ?? '1.0.0'}</Text>
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
