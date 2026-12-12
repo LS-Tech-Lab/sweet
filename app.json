@@ -24,28 +24,19 @@
       "expo-sqlite",
       "expo-sharing",
       "@react-native-community/datetimepicker",
-<<<<<<< HEAD
       [
         "expo-notifications",
         {
-          "color": "#8A5A44"
+          "icon": "./assets/notification-icon.png",
+          "color": "#E24294"
         }
       ]
     ],
     "extra": {
-      "router": {
-        "asyncRoutes": {
-          "web": true
-        }
-      },
       "eas": {
         "projectId": "d6120a26-ad58-46c5-9860-073dd72633f0"
       }
     },
     "owner": "ls-tech-labs-team"
-=======
-      ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#E24294" }]
-    ]
->>>>>>> 3b8bf3005372ef174ae426ae0f222afecd4ed2fa
   }
 }
