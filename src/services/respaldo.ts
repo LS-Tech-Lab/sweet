@@ -6,8 +6,12 @@ import * as Sharing from 'expo-sharing';
 import { format } from 'date-fns';
 import { getDb } from '../db/database';
 import { VERSION_ESQUEMA } from '../db/migrations';
-import { Cliente, ESTADOS, Encargo, Pago, Recordatorio } from '../types';
+import { guardarAjuste } from '../db/repos/ajustes';
+import { Cliente, ESTADOS, Encargo, Ingrediente, Pago, Producto, Receta, RecetaItem, Recordatorio, UNIDADES } from '../types';
+import { limpiarTodasLasFotos } from './fotos';
 import { sincronizarRecordatorios } from './recordatoriosEncargo';
+import { inicializarRecordatorioRespaldo } from './respaldoRecordatorio';
+import { cargarTasa } from './tasa';
 
 const APP_ID = 'reposteria';
 
@@ -37,6 +41,11 @@ export interface Respaldo {
     pagos: Pago[];
     compras: Compra[];
     gastos: Gasto[];
+    productos?: Producto[]; // desde el esquema 2
+    ingredientes?: Ingrediente[]; // desde el esquema 3
+    recetas?: Receta[];
+    receta_items?: RecetaItem[];
+    ajustes?: { clave: string; valor: string }[]; // solo la tasa de cambio
   };
 }
 
@@ -45,20 +54,25 @@ export interface Respaldo {
 export async function construirRespaldo(): Promise<Respaldo> {
   const db = await getDb();
   const todo = <T,>(tabla: string) => db.getAllAsync<T>(`SELECT * FROM ${tabla} ORDER BY id`);
-  const [clientes, encargos, recordatorios, pagos, compras, gastos] = await Promise.all([
+  const [clientes, encargos, recordatorios, pagos, compras, gastos, productos, ingredientes, recetas, receta_items, ajustes] = await Promise.all([
     todo<Cliente>('clientes'),
     todo<Encargo>('encargos'),
     todo<Recordatorio>('recordatorios'),
     todo<Pago>('pagos'),
     todo<Compra>('compras'),
     todo<Gasto>('gastos'),
+    todo<Producto>('productos'),
+    todo<Ingrediente>('ingredientes'),
+    todo<Receta>('recetas'),
+    todo<RecetaItem>('receta_items'),
+    db.getAllAsync<{ clave: string; valor: string }>("SELECT clave, valor FROM ajustes WHERE clave IN ('tasa_bs','tasa_fecha')"),
   ]);
   return {
     app: APP_ID,
     schemaVersion: VERSION_ESQUEMA,
     exportadoEn: new Date().toISOString(),
     appVersion: Constants.expoConfig?.version,
-    datos: { clientes, encargos, recordatorios, pagos, compras, gastos },
+    datos: { clientes, encargos, recordatorios, pagos, compras, gastos, productos, ingredientes, recetas, receta_items, ajustes },
   };
 }
 
@@ -75,6 +89,7 @@ export async function exportarRespaldo(): Promise<void> {
     dialogTitle: 'Guardar respaldo',
     UTI: 'public.json',
   });
+  await guardarAjuste('ultimo_respaldo', new Date().toISOString());
 }
 
 /* ------------------------------ IMPORTAR ------------------------------ */
@@ -169,17 +184,59 @@ export function validarRespaldo(bruto: unknown): Respaldo {
     return { id: f.id, fecha: f.fecha, descripcion: f.descripcion, monto: f.monto };
   });
 
+  let productos: Producto[] | undefined;
+  if (d.productos !== undefined) {
+    productos = tabla(d, 'productos').map((f) => {
+      req(esInt(f.id) && esTxt(f.nombre) && f.nombre.trim() !== '' && esNum(f.precio) && f.precio >= 0, 'Hay un producto inválido.');
+      return { id: f.id, nombre: f.nombre, precio: f.precio, notas: txtONull(f.notas), creado_en: esTxt(f.creado_en) ? f.creado_en : new Date().toISOString() };
+    });
+  }
+
+  let ingredientes: Ingrediente[] | undefined;
+  let recetas: Receta[] | undefined;
+  let receta_items: RecetaItem[] | undefined;
+  if (d.ingredientes !== undefined) {
+    ingredientes = tabla(d, 'ingredientes').map((f) => {
+      req(
+        esInt(f.id) && esTxt(f.nombre) && esTxt(f.unidad) && (UNIDADES as string[]).includes(f.unidad) &&
+          esNum(f.cantidad_compra) && f.cantidad_compra > 0 && esNum(f.precio_compra) && f.precio_compra >= 0,
+        'Hay un ingrediente inválido.'
+      );
+      return { id: f.id, nombre: f.nombre, unidad: f.unidad as Ingrediente['unidad'], cantidad_compra: f.cantidad_compra, precio_compra: f.precio_compra, creado_en: esTxt(f.creado_en) ? f.creado_en : new Date().toISOString() };
+    });
+    recetas = tabla(d, 'recetas').map((f) => {
+      req(esInt(f.id) && esTxt(f.nombre) && esNum(f.porciones) && f.porciones > 0 && esNum(f.margen), 'Hay una receta inválida.');
+      return { id: f.id, nombre: f.nombre, porciones: f.porciones, margen: f.margen, precio_venta: esNum(f.precio_venta) ? f.precio_venta : null, notas: txtONull(f.notas), creado_en: esTxt(f.creado_en) ? f.creado_en : new Date().toISOString() };
+    });
+    const idsIng = new Set(ingredientes.map((i) => i.id));
+    const idsRec = new Set(recetas.map((r) => r.id));
+    receta_items = tabla(d, 'receta_items').map((f) => {
+      req(esInt(f.id) && esInt(f.receta_id) && esInt(f.ingrediente_id) && esNum(f.cantidad) && esTxt(f.unidad) && (UNIDADES as string[]).includes(f.unidad), 'Hay una línea de receta inválida.');
+      req(idsRec.has(f.receta_id) && idsIng.has(f.ingrediente_id), `La línea de receta ${f.id} apunta a algo que no existe.`);
+      return { id: f.id, receta_id: f.receta_id, ingrediente_id: f.ingrediente_id, cantidad: f.cantidad, unidad: f.unidad as RecetaItem['unidad'] };
+    });
+  }
+
+  let ajustes: { clave: string; valor: string }[] | undefined;
+  if (Array.isArray(d.ajustes)) {
+    ajustes = (d.ajustes as unknown[])
+      .filter((a): a is Record<string, unknown> => esObj(a) && (a.clave === 'tasa_bs' || a.clave === 'tasa_fecha') && esTxt(a.valor))
+      .map((a) => ({ clave: a.clave as string, valor: a.valor as string }));
+  }
+
   return {
     app: APP_ID,
     schemaVersion: bruto.schemaVersion,
     exportadoEn: esTxt(bruto.exportadoEn) ? bruto.exportadoEn : '',
-    datos: { clientes, encargos, recordatorios, pagos, compras, gastos },
+    datos: { clientes, encargos, recordatorios, pagos, compras, gastos, productos, ingredientes, recetas, receta_items, ajustes },
   };
 }
 
 export function resumenRespaldo(r: Respaldo): string {
   const d = r.datos;
-  return `${d.clientes.length} clientes, ${d.encargos.length} encargos, ${d.pagos.length} pagos, ${d.compras.length} compras, ${d.gastos.length} gastos`;
+  const prod = d.productos ? `, ${d.productos.length} productos` : '';
+  const rec = d.recetas ? `, ${d.recetas.length} recetas` : '';
+  return `${d.clientes.length} clientes, ${d.encargos.length} encargos, ${d.pagos.length} pagos, ${d.compras.length} compras, ${d.gastos.length} gastos${prod}${rec}`;
 }
 
 /** Abre el selector de archivos, lee y valida. Devuelve null si el usuario cancela. */
@@ -205,6 +262,9 @@ export async function aplicarRespaldo(r: Respaldo): Promise<void> {
   const d = r.datos;
 
   await db.withTransactionAsync(async () => {
+    if (d.ingredientes && d.recetas && d.receta_items) {
+      for (const t of ['receta_items', 'recetas', 'ingredientes']) await db.runAsync(`DELETE FROM ${t}`);
+    }
     for (const t of ['pagos', 'recordatorios', 'encargos', 'compras', 'gastos', 'clientes']) {
       await db.runAsync(`DELETE FROM ${t}`);
     }
@@ -224,10 +284,33 @@ export async function aplicarRespaldo(r: Respaldo): Promise<void> {
       await db.runAsync('INSERT INTO compras (id, fecha, proveedor, descripcion, monto) VALUES (?, ?, ?, ?, ?)', [c.id, c.fecha, c.proveedor, c.descripcion, c.monto]);
     for (const g of d.gastos)
       await db.runAsync('INSERT INTO gastos (id, fecha, descripcion, monto) VALUES (?, ?, ?, ?)', [g.id, g.fecha, g.descripcion, g.monto]);
+    if (d.ingredientes && d.recetas && d.receta_items) {
+      for (const i of d.ingredientes)
+        await db.runAsync('INSERT INTO ingredientes (id, nombre, unidad, cantidad_compra, precio_compra, creado_en) VALUES (?, ?, ?, ?, ?, ?)', [i.id, i.nombre, i.unidad, i.cantidad_compra, i.precio_compra, i.creado_en]);
+      for (const r of d.recetas)
+        await db.runAsync('INSERT INTO recetas (id, nombre, porciones, margen, precio_venta, notas, creado_en) VALUES (?, ?, ?, ?, ?, ?, ?)', [r.id, r.nombre, r.porciones, r.margen, r.precio_venta, r.notas, r.creado_en]);
+      for (const it of d.receta_items)
+        await db.runAsync('INSERT INTO receta_items (id, receta_id, ingrediente_id, cantidad, unidad) VALUES (?, ?, ?, ?, ?)', [it.id, it.receta_id, it.ingrediente_id, it.cantidad, it.unidad]);
+    }
+    if (d.ajustes) {
+      await db.runAsync("DELETE FROM ajustes WHERE clave IN ('tasa_bs','tasa_fecha')");
+      for (const a of d.ajustes) await db.runAsync('INSERT INTO ajustes (clave, valor) VALUES (?, ?)', [a.clave, a.valor]);
+    }
+    // Respaldos v1 no traen catálogo: en ese caso se conserva el catálogo actual.
+    if (d.productos) {
+      await db.runAsync('DELETE FROM productos');
+      for (const p of d.productos)
+        await db.runAsync('INSERT INTO productos (id, nombre, precio, notas, creado_en) VALUES (?, ?, ?, ?, ?)', [p.id, p.nombre, p.precio, p.notas, p.creado_en]);
+    }
   });
 
   // Ya con los datos confirmados: limpiar notificaciones viejas y reprogramar.
   await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
+  try {
+    limpiarTodasLasFotos(); // los encargos se reemplazaron: las fotos viejas ya no corresponden
+  } catch {}
+  await cargarTasa().catch(() => {});
+  await inicializarRecordatorioRespaldo().catch(() => {});
   for (const e of d.encargos) {
     await sincronizarRecordatorios(e.id).catch(() => {});
   }

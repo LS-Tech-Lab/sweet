@@ -10,25 +10,33 @@ import { Pantalla } from './Pantalla';
 import { SelectorCliente } from './SelectorCliente';
 import { SelectorEstado } from './SelectorEstado';
 import { SelectorFechaHora } from './SelectorFechaHora';
+import { SelectorProductos } from './SelectorProductos';
 
 interface Props {
   inicial?: EncargoDetalle;
+  plantilla?: EncargoDetalle; // al duplicar: copia cliente, descripción, precio y notas (fecha nueva, sin pagos)
   clienteIdInicial?: number;
   onGuardar: (d: DatosEncargo, abonoInicial: number) => Promise<void>;
 }
 
-export function FormularioEncargo({ inicial, clienteIdInicial, onGuardar }: Props) {
+export function FormularioEncargo({ inicial, plantilla, clienteIdInicial, onGuardar }: Props) {
+  const base = inicial ?? plantilla;
   const porDefecto = fechaPorDefecto();
-  const [clienteId, setClienteId] = useState<number | null>(inicial?.cliente_id ?? clienteIdInicial ?? null);
-  const [descripcion, setDescripcion] = useState(inicial?.descripcion ?? '');
+  const [clienteId, setClienteId] = useState<number | null>(base?.cliente_id ?? clienteIdInicial ?? null);
+  const [descripcion, setDescripcion] = useState(base?.descripcion ?? '');
   const [fecha, setFecha] = useState(inicial?.fecha_entrega ?? aFecha(porDefecto));
   const [hora, setHora] = useState(inicial?.hora_entrega ?? aHora(porDefecto));
   const [estado, setEstado] = useState<Estado>(inicial?.estado ?? 'pendiente');
-  const [precio, setPrecio] = useState(inicial ? String(inicial.precio_total) : '');
+  const [precio, setPrecio] = useState(base ? String(base.precio_total) : '');
   const [abono, setAbono] = useState('');
-  const [notas, setNotas] = useState(inicial?.notas ?? '');
+  const [notas, setNotas] = useState(base?.notas ?? '');
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [guardando, setGuardando] = useState(false);
+
+  const agregarDelCatalogo = (texto: string, total: number) => {
+    setDescripcion((d) => (d.trim() ? `${d.trim()}\n${texto}` : texto));
+    setPrecio((p) => String(Math.round(((parseMonto(p) ?? 0) + total) * 100) / 100));
+  };
 
   const guardar = async () => {
     const e: Record<string, string> = {};
@@ -66,6 +74,7 @@ export function FormularioEncargo({ inicial, clienteIdInicial, onGuardar }: Prop
   return (
     <Pantalla>
       <SelectorCliente valor={clienteId} onChange={setClienteId} error={errores.cliente} />
+      <SelectorProductos onAgregar={agregarDelCatalogo} />
       <Campo etiqueta="Descripción" value={descripcion} onChangeText={setDescripcion} multiline error={errores.descripcion} placeholder="Ej: Torta de chocolate 20 personas" />
       <Text style={{ fontSize: 13, color: colores.suave, fontWeight: '600' }}>Entrega</Text>
       <SelectorFechaHora fecha={fecha} hora={hora} onChange={(f, h) => { setFecha(f); setHora(h); }} />

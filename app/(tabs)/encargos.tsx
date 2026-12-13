@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
+import { CalendarioEntregas } from '../../src/components/CalendarioEntregas';
 import { Chip } from '../../src/components/Chip';
 import { TarjetaEncargo } from '../../src/components/TarjetaEncargo';
 import { Vacio } from '../../src/components/Vacio';
@@ -18,6 +19,7 @@ const FILTROS: { valor: FiltroEncargos; texto: string }[] = [
 
 export default function Encargos() {
   const router = useRouter();
+  const [vista, setVista] = useState<'lista' | 'calendario'>('lista');
   const [filtro, setFiltro] = useState<FiltroEncargos>('activos');
   const { datos, cargando, error } = useCargar(() => listarEncargos(filtro), [], [filtro]);
 
@@ -25,12 +27,16 @@ export default function Encargos() {
     <View style={{ flex: 1, backgroundColor: colores.fondo }}>
       <View style={{ height: 56 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 8, gap: 8, alignItems: 'center' }}>
-          {FILTROS.map((f) => (
-            <Chip key={f.valor} etiqueta={f.texto} activo={f.valor === filtro} onPress={() => setFiltro(f.valor)} />
-          ))}
+          <Chip etiqueta="Lista" activo={vista === 'lista'} onPress={() => setVista('lista')} />
+          <Chip etiqueta="Calendario" activo={vista === 'calendario'} onPress={() => setVista('calendario')} />
+          {vista === 'lista' && <View style={{ width: 1, height: 22, backgroundColor: colores.borde, marginHorizontal: 4 }} />}
+          {vista === 'lista' &&
+            FILTROS.map((f) => <Chip key={f.valor} etiqueta={f.texto} activo={f.valor === filtro} onPress={() => setFiltro(f.valor)} />)}
         </ScrollView>
       </View>
-      {!!error && <Text style={{ color: colores.peligro, padding: 20 }}>{error}</Text>}
+      {vista === 'calendario' && <CalendarioEntregas />}
+      {vista === 'lista' && !!error && <Text style={{ color: colores.peligro, padding: 20 }}>{error}</Text>}
+      {vista === 'lista' && (
       <FlatList
         data={datos}
         keyExtractor={(e) => String(e.id)}
@@ -38,6 +44,7 @@ export default function Encargos() {
         ListEmptyComponent={cargando ? undefined : <Vacio icono="receipt-outline" texto="No hay encargos aquí. Toca + para crear uno." />}
         renderItem={({ item }) => <TarjetaEncargo encargo={item} onPress={() => router.push(`/encargo/${item.id}`)} />}
       />
+      )}
       <Pressable
         onPress={() => router.push('/encargo/nuevo')}
         style={({ pressed }) => ({

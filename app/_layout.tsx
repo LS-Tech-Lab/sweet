@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { getDb } from '../src/db/database';
 import { configurarNotificaciones, pedirPermisos } from '../src/services/notificaciones';
+import { inicializarRecordatorioRespaldo } from '../src/services/respaldoRecordatorio';
+import { cargarTasa } from '../src/services/tasa';
 import { colores } from '../src/theme';
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
@@ -27,20 +29,30 @@ export default function RootLayout() {
 
   useEffect(() => {
     getDb()
-      .then(() => setListo(true))
+      .then(async () => {
+        await cargarTasa().catch(() => {});
+        setListo(true);
+      })
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
-    // Notificaciones: canal Android + permiso. Si falla, la app sigue funcionando.
+    // Notificaciones: canal Android + permiso + aviso semanal de respaldo. Si falla, la app sigue funcionando.
     configurarNotificaciones()
       .then(() => pedirPermisos())
+      .then(async (ok) => {
+        if (ok) {
+          await getDb();
+          await inicializarRecordatorioRespaldo();
+        }
+      })
       .catch(() => {});
   }, []);
 
-  // Tocar una notificación abre el encargo.
+  // Tocar una notificación: abre el encargo, o Ajustes si es el aviso de respaldo.
   useEffect(() => {
     if (!listo || !respuesta) return;
     if (respuesta.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
-    const id = respuesta.notification.request.content.data?.encargoId;
-    if (typeof id === 'number') router.push(`/encargo/${id}`);
+    const data = respuesta.notification.request.content.data;
+    if (typeof data?.encargoId === 'number') router.push(`/encargo/${data.encargoId}`);
+    else if (data?.ir === 'ajustes') router.push('/ajustes');
   }, [listo, respuesta, router]);
 
   if (error) {
@@ -77,6 +89,13 @@ export default function RootLayout() {
         <Stack.Screen name="cliente/nuevo" options={{ title: 'Nuevo cliente' }} />
         <Stack.Screen name="cliente/[id]" options={{ title: 'Cliente' }} />
         <Stack.Screen name="cliente/editar/[id]" options={{ title: 'Editar cliente' }} />
+        <Stack.Screen name="catalogo/index" options={{ title: 'Catálogo' }} />
+        <Stack.Screen name="catalogo/nuevo" options={{ title: 'Nuevo producto' }} />
+        <Stack.Screen name="catalogo/editar/[id]" options={{ title: 'Editar producto' }} />
+        <Stack.Screen name="costeo/index" options={{ title: 'Recetas y costeo' }} />
+        <Stack.Screen name="costeo/ingrediente" options={{ title: 'Ingrediente' }} />
+        <Stack.Screen name="costeo/receta" options={{ title: 'Receta' }} />
+        <Stack.Screen name="resumen" options={{ title: 'Resumen mensual' }} />
         <Stack.Screen name="registro/pago" options={{ title: 'Registrar pago' }} />
         <Stack.Screen name="registro/compra" options={{ title: 'Nueva compra' }} />
         <Stack.Screen name="registro/gasto" options={{ title: 'Nuevo gasto' }} />

@@ -97,6 +97,8 @@ export default function Caja() {
       <TarjetaBalance titulo="Hoy" b={dia} />
       <TarjetaBalance titulo="Este mes" b={mes} />
 
+      <Boton titulo="Ver resumen mensual" variante="secundario" onPress={() => router.push('/resumen')} />
+
       <Seccion titulo="Movimientos del mes" detalle="Toca uno para eliminarlo">
         {movimientos.length === 0 && <Text style={{ color: colores.suave }}>Aún no hay movimientos este mes.</Text>}
         {movimientos.length > 0 && (

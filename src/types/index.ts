@@ -69,3 +69,58 @@ export interface Recordatorio {
   notificacion_id: string | null;
   activo: number; // 1 = programado, 0 = inactivo
 }
+
+export interface Producto {
+  id: number;
+  nombre: string;
+  precio: number;
+  notas: string | null;
+  creado_en: string;
+}
+export type DatosProducto = Pick<Producto, 'nombre' | 'precio' | 'notas'>;
+
+export type UnidadMedida = 'g' | 'kg' | 'ml' | 'l' | 'unidad';
+export const UNIDADES: UnidadMedida[] = ['g', 'kg', 'ml', 'l', 'unidad'];
+
+export interface Foto {
+  id: number;
+  encargo_id: number;
+  archivo: string;
+  creado_en: string;
+}
+
+export interface Ingrediente {
+  id: number;
+  nombre: string;
+  unidad: UnidadMedida;
+  cantidad_compra: number; // cuánto trae el empaque que compras (ej. 1 kg)
+  precio_compra: number; // lo que pagas por esa cantidad
+  creado_en: string;
+}
+export type DatosIngrediente = Pick<Ingrediente, 'nombre' | 'unidad' | 'cantidad_compra' | 'precio_compra'>;
+
+export interface Receta {
+  id: number;
+  nombre: string;
+  porciones: number;
+  margen: number; // % de ganancia sobre el costo
+  precio_venta: number | null;
+  notas: string | null;
+  creado_en: string;
+}
+export type DatosReceta = Pick<Receta, 'nombre' | 'porciones' | 'margen' | 'precio_venta' | 'notas'>;
+
+export interface RecetaItem {
+  id: number;
+  receta_id: number;
+  ingrediente_id: number;
+  cantidad: number;
+  unidad: UnidadMedida;
+}
+/** Línea de receta con los datos del ingrediente (para calcular costos). */
+export interface RecetaItemDetalle extends RecetaItem {
+  ing_nombre: string;
+  ing_unidad: UnidadMedida;
+  ing_cantidad_compra: number;
+  ing_precio_compra: number;
+}

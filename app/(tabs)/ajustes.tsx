@@ -1,21 +1,47 @@
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import Constants from 'expo-constants';
-import { Alert, Linking, Platform, Text, View } from 'react-native';
-import { useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Alert, Linking, Platform, Switch, Text, View } from 'react-native';
 import { Boton } from '../../src/components/Boton';
+import { Campo } from '../../src/components/Campo';
 import { Pantalla } from '../../src/components/Pantalla';
 import { Seccion } from '../../src/components/Seccion';
 import { Tarjeta } from '../../src/components/Tarjeta';
 import { VERSION_ESQUEMA } from '../../src/db/migrations';
+import { obtenerAjuste } from '../../src/db/repos/ajustes';
 import { useCargar } from '../../src/hooks/useCargar';
 import { pedirPermisos, permisosConcedidos, programarNotificacion } from '../../src/services/notificaciones';
 import { aplicarRespaldo, exportarRespaldo, leerRespaldoDeArchivo, resumenRespaldo } from '../../src/services/respaldo';
+import {
+  activarRecordatorioRespaldo,
+  desactivarRecordatorioRespaldo,
+  recordatorioRespaldoActivo,
+} from '../../src/services/respaldoRecordatorio';
+import { cargarTasa, guardarTasa } from '../../src/services/tasa';
 import { colores } from '../../src/theme';
+import { parseMonto } from '../../src/utils/validacion';
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export default function Ajustes() {
-  const { datos: permisos, recargar } = useCargar(() => permisosConcedidos().catch(() => false), false);
+  const router = useRouter();
+  const { datos, recargar } = useCargar(
+    async () => ({
+      permisos: await permisosConcedidos().catch(() => false),
+      semanal: await recordatorioRespaldoActivo().catch(() => false),
+      ultimo: await obtenerAjuste('ultimo_respaldo').catch(() => null),
+      tasa: await cargarTasa().catch(() => ({ tasa: null as number | null, fecha: null as string | null })),
+    }),
+    { permisos: false, semanal: false, ultimo: null as string | null, tasa: { tasa: null as number | null, fecha: null as string | null } }
+  );
   const [ocupado, setOcupado] = useState<null | 'exportar' | 'importar'>(null);
+  const [tasaTxt, setTasaTxt] = useState('');
+
+  useEffect(() => {
+    setTasaTxt(datos.tasa.tasa ? String(datos.tasa.tasa) : '');
+  }, [datos.tasa.tasa]);
 
   const activar = async () => {
     const ok = await pedirPermisos().catch(() => false);
@@ -38,10 +64,38 @@ export default function Ajustes() {
     }
   };
 
+  const cambiarSemanal = async (valor: boolean) => {
+    try {
+      if (valor) {
+        if (!(await activarRecordatorioRespaldo())) return activar();
+      } else {
+        await desactivarRecordatorioRespaldo();
+      }
+    } catch (e) {
+      Alert.alert('No se pudo cambiar', msg(e));
+    }
+    recargar();
+  };
+
+  const guardarLaTasa = async () => {
+    const t = parseMonto(tasaTxt);
+    if (tasaTxt.trim() === '') {
+      await guardarTasa(null);
+      Alert.alert('Tasa eliminada', 'Ya no se mostrarán equivalentes en bolívares.');
+    } else if (t === null || t <= 0) {
+      return Alert.alert('Tasa inválida', 'Escribe cuántos bolívares equivalen a $1 (ej. 45,50).');
+    } else {
+      await guardarTasa(t);
+      Alert.alert('Tasa guardada', `$1 = Bs ${t}. Verás los equivalentes en bolívares.`);
+    }
+    recargar();
+  };
+
   const exportar = async () => {
     setOcupado('exportar');
     try {
       await exportarRespaldo();
+      recargar();
     } catch (e) {
       Alert.alert('No se pudo exportar', msg(e));
     } finally {
@@ -57,7 +111,7 @@ export default function Ajustes() {
       if (!r) return;
       Alert.alert(
         'Importar respaldo',
-        `Contiene: ${resumenRespaldo(r)}.\n\nEsto REEMPLAZARÁ todos los datos actuales de la app. Si no estás seguro, exporta un respaldo antes.`,
+        `Contiene: ${resumenRespaldo(r)}.\n\nEsto REEMPLAZARÁ todos los datos actuales de la app (las fotos de referencia no van en el respaldo y se borrarán). Si no estás seguro, exporta un respaldo antes.`,
         [
           { text: 'Cancelar', style: 'cancel' },
           {
@@ -68,6 +122,7 @@ export default function Ajustes() {
               try {
                 await aplicarRespaldo(r);
                 Alert.alert('Respaldo importado', `Se restauró: ${resumenRespaldo(r)}.`);
+                recargar();
               } catch (e) {
                 Alert.alert('No se pudo importar', `${msg(e)}\n\nTus datos actuales no se modificaron.`);
               } finally {
@@ -85,24 +140,49 @@ export default function Ajustes() {
 
   return (
     <Pantalla>
+      <Seccion titulo="Negocio">
+        <Boton titulo="Catálogo de productos" variante="secundario" onPress={() => router.push('/catalogo')} />
+        <Boton titulo="Recetas y costeo" variante="secundario" onPress={() => router.push('/costeo')} />
+      </Seccion>
+
+      <Seccion titulo="Moneda">
+        <Text style={{ color: colores.suave }}>
+          Opcional: si cobras en $ y quieres ver el equivalente en bolívares, escribe la tasa del día. Déjala vacía para ocultarlos.
+        </Text>
+        <Campo etiqueta="Bolívares por $1" value={tasaTxt} onChangeText={setTasaTxt} keyboardType="decimal-pad" placeholder="Ej: 45.50" />
+        {datos.tasa.fecha && (
+          <Text style={{ color: colores.suave, fontSize: 12 }}>
+            Actualizada: {format(new Date(datos.tasa.fecha), "d 'de' MMM yyyy, HH:mm", { locale: es })}
+          </Text>
+        )}
+        <Boton titulo="Guardar tasa" variante="secundario" onPress={guardarLaTasa} />
+      </Seccion>
+
       <Seccion titulo="Notificaciones">
         <Tarjeta>
           <Text style={{ color: colores.texto }}>
             Estado:{' '}
-            <Text style={{ fontWeight: '700', color: permisos ? colores.exito : colores.peligro }}>
-              {permisos ? 'Activadas' : 'Desactivadas'}
+            <Text style={{ fontWeight: '700', color: datos.permisos ? colores.exito : colores.peligro }}>
+              {datos.permisos ? 'Activadas' : 'Desactivadas'}
             </Text>
           </Text>
           {Platform.OS === 'android' && <Text style={{ color: colores.suave, fontSize: 12 }}>Canal: Recordatorios de encargos</Text>}
         </Tarjeta>
-        {!permisos && <Boton titulo="Activar notificaciones" onPress={activar} />}
+        {!datos.permisos && <Boton titulo="Activar notificaciones" onPress={activar} />}
         <Boton titulo="Enviar notificación de prueba" variante="secundario" onPress={probar} />
       </Seccion>
 
       <Seccion titulo="Respaldo">
         <Text style={{ color: colores.suave }}>
-          Exporta todos tus datos a un archivo JSON y guárdalo fuera del teléfono (Drive, correo, etc.). Importar reemplaza todo lo actual.
+          Exporta todos tus datos a un archivo JSON y guárdalo fuera del teléfono (Drive, correo, etc.). Importar reemplaza todo lo actual. Las fotos de referencia no se incluyen en el archivo.
         </Text>
+        <Text style={{ color: colores.texto, fontWeight: '600' }}>
+          Último respaldo: {datos.ultimo ? format(new Date(datos.ultimo), "d 'de' MMM yyyy, HH:mm", { locale: es }) : 'nunca'}
+        </Text>
+        <Tarjeta style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Text style={{ flex: 1, color: colores.texto }}>Recordarme cada domingo (6 p. m.) exportar el respaldo</Text>
+          <Switch value={datos.semanal} onValueChange={cambiarSemanal} trackColor={{ true: colores.primario, false: colores.borde }} thumbColor="#FFFFFF" />
+        </Tarjeta>
         <Boton titulo="Exportar respaldo" onPress={exportar} cargando={ocupado === 'exportar'} deshabilitado={ocupado !== null} />
         <Boton titulo="Importar respaldo" variante="secundario" onPress={importar} cargando={ocupado === 'importar'} deshabilitado={ocupado !== null} />
       </Seccion>

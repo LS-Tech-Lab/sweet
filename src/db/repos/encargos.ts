@@ -114,3 +114,14 @@ export async function listarEncargosAtrasados(): Promise<EncargoDetalle[]> {
   );
   return filas.map(conSaldo);
 }
+
+/** Encargos no cancelados con entrega entre dos fechas (para el calendario). */
+export async function listarEncargosDelMes(desde: string, hasta: string): Promise<EncargoDetalle[]> {
+  const db = await getDb();
+  const filas = await db.getAllAsync<Fila>(
+    `${SELECT} WHERE e.fecha_entrega BETWEEN ? AND ? AND e.estado != 'cancelado'
+     ORDER BY e.fecha_entrega, e.hora_entrega`,
+    [desde, hasta]
+  );
+  return filas.map(conSaldo);
+}

@@ -55,3 +55,11 @@ export async function cancelarNotificacion(id: string): Promise<void> {
     // ya no existía; no es un error
   }
 }
+
+/** Notificación que se repite cada domingo a las 18:00. */
+export async function programarSemanal(titulo: string, cuerpo: string, data: Record<string, unknown>): Promise<string> {
+  return Notifications.scheduleNotificationAsync({
+    content: { title: titulo, body: cuerpo, data, sound: true },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday: 1, hour: 18, minute: 0, channelId: CANAL_ID },
+  });
+}

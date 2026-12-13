@@ -9,6 +9,7 @@ import { eliminarCliente, obtenerCliente } from '../../src/db/repos/clientes';
 import { listarEncargosDeCliente } from '../../src/db/repos/encargos';
 import { useCargar } from '../../src/hooks/useCargar';
 import { colores } from '../../src/theme';
+import { abrirWhatsApp } from '../../src/utils/whatsapp';
 import { Cliente, EncargoDetalle } from '../../src/types';
 
 export default function DetalleCliente() {
@@ -49,6 +50,7 @@ export default function DetalleCliente() {
         {!!cliente.notas && <Text style={{ color: colores.suave }}>{cliente.notas}</Text>}
       </Tarjeta>
       <Boton titulo="Nuevo encargo" onPress={() => router.push({ pathname: '/encargo/nuevo', params: { clienteId: String(id) } })} />
+      <Boton titulo="Abrir chat de WhatsApp" variante="secundario" onPress={() => abrirWhatsApp(cliente.telefono)} />
       <Text style={{ fontSize: 15, fontWeight: '700', color: colores.texto, marginTop: 8 }}>Encargos</Text>
       {encargos.length === 0 && <Vacio texto="Este cliente aún no tiene encargos." />}
       {encargos.map((e) => (

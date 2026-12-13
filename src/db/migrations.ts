@@ -65,7 +65,59 @@ CREATE INDEX idx_recordatorios_encargo ON recordatorios(encargo_id);
 CREATE INDEX idx_pagos_encargo ON pagos(encargo_id);
 `,
   },
-  // TODO fase 2 (recetas/costeo): agregar migración v2 con tablas de ingredientes y recetas.
+  {
+    version: 2,
+    sql: `
+CREATE TABLE productos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nombre TEXT NOT NULL,
+  precio REAL NOT NULL DEFAULT 0,
+  notas TEXT,
+  creado_en TEXT NOT NULL
+);
+`,
+  },
+  {
+    version: 3,
+    sql: `
+CREATE TABLE ajustes (
+  clave TEXT PRIMARY KEY,
+  valor TEXT NOT NULL
+);
+CREATE TABLE fotos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  encargo_id INTEGER NOT NULL REFERENCES encargos(id) ON DELETE CASCADE,
+  archivo TEXT NOT NULL,
+  creado_en TEXT NOT NULL
+);
+CREATE INDEX idx_fotos_encargo ON fotos(encargo_id);
+CREATE TABLE ingredientes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nombre TEXT NOT NULL,
+  unidad TEXT NOT NULL CHECK (unidad IN ('g','kg','ml','l','unidad')),
+  cantidad_compra REAL NOT NULL,
+  precio_compra REAL NOT NULL,
+  creado_en TEXT NOT NULL
+);
+CREATE TABLE recetas (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nombre TEXT NOT NULL,
+  porciones REAL NOT NULL DEFAULT 1,
+  margen REAL NOT NULL DEFAULT 100,
+  precio_venta REAL,
+  notas TEXT,
+  creado_en TEXT NOT NULL
+);
+CREATE TABLE receta_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  receta_id INTEGER NOT NULL REFERENCES recetas(id) ON DELETE CASCADE,
+  ingrediente_id INTEGER NOT NULL REFERENCES ingredientes(id),
+  cantidad REAL NOT NULL,
+  unidad TEXT NOT NULL CHECK (unidad IN ('g','kg','ml','l','unidad'))
+);
+CREATE INDEX idx_items_receta ON receta_items(receta_id);
+`,
+  },
 ];
 
 export const VERSION_ESQUEMA = MIGRACIONES[MIGRACIONES.length - 1].version;
