@@ -14,6 +14,8 @@ import { inicializarRecordatorioRespaldo } from './respaldoRecordatorio';
 import { cargarTasa } from './tasa';
 
 const APP_ID = 'reposteria';
+const CLAVES_TASA = ['tasa_bs', 'tasa_fecha', 'tasa_modo', 'tasa_fuente', 'tasa_fecha_fuente'];
+const SQL_CLAVES_TASA = CLAVES_TASA.map((c) => `'${c}'`).join(',');
 
 interface Compra {
   id: number;
@@ -65,7 +67,7 @@ export async function construirRespaldo(): Promise<Respaldo> {
     todo<Ingrediente>('ingredientes'),
     todo<Receta>('recetas'),
     todo<RecetaItem>('receta_items'),
-    db.getAllAsync<{ clave: string; valor: string }>("SELECT clave, valor FROM ajustes WHERE clave IN ('tasa_bs','tasa_fecha')"),
+    db.getAllAsync<{ clave: string; valor: string }>(`SELECT clave, valor FROM ajustes WHERE clave IN (${SQL_CLAVES_TASA})`),
   ]);
   return {
     app: APP_ID,
@@ -220,7 +222,7 @@ export function validarRespaldo(bruto: unknown): Respaldo {
   let ajustes: { clave: string; valor: string }[] | undefined;
   if (Array.isArray(d.ajustes)) {
     ajustes = (d.ajustes as unknown[])
-      .filter((a): a is Record<string, unknown> => esObj(a) && (a.clave === 'tasa_bs' || a.clave === 'tasa_fecha') && esTxt(a.valor))
+      .filter((a): a is Record<string, unknown> => esObj(a) && CLAVES_TASA.includes(a.clave as string) && esTxt(a.valor))
       .map((a) => ({ clave: a.clave as string, valor: a.valor as string }));
   }
 
@@ -293,7 +295,7 @@ export async function aplicarRespaldo(r: Respaldo): Promise<void> {
         await db.runAsync('INSERT INTO receta_items (id, receta_id, ingrediente_id, cantidad, unidad) VALUES (?, ?, ?, ?, ?)', [it.id, it.receta_id, it.ingrediente_id, it.cantidad, it.unidad]);
     }
     if (d.ajustes) {
-      await db.runAsync("DELETE FROM ajustes WHERE clave IN ('tasa_bs','tasa_fecha')");
+      await db.runAsync(`DELETE FROM ajustes WHERE clave IN (${SQL_CLAVES_TASA})`);
       for (const a of d.ajustes) await db.runAsync('INSERT INTO ajustes (clave, valor) VALUES (?, ?)', [a.clave, a.valor]);
     }
     // Respaldos v1 no traen catálogo: en ese caso se conserva el catálogo actual.

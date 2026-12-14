@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Linking, Platform, Switch, Text, View } from 'react-native';
 import { Boton } from '../../src/components/Boton';
 import { Campo } from '../../src/components/Campo';
+import { Chip } from '../../src/components/Chip';
 import { Pantalla } from '../../src/components/Pantalla';
 import { Seccion } from '../../src/components/Seccion';
 import { Tarjeta } from '../../src/components/Tarjeta';
@@ -19,10 +20,12 @@ import {
   desactivarRecordatorioRespaldo,
   recordatorioRespaldoActivo,
 } from '../../src/services/respaldoRecordatorio';
-import { cargarTasa, guardarTasa } from '../../src/services/tasa';
+import { EstadoTasa, actualizarTasaAuto, cargarTasa, establecerModo, guardarTasaManual } from '../../src/services/tasa';
 import { colores } from '../../src/theme';
+import { formatoEs } from '../../src/utils/moneda';
 import { parseMonto } from '../../src/utils/validacion';
 
+const TASA_VACIA: EstadoTasa = { tasa: null, fecha: null, modo: 'auto', fuente: 'oficial', fechaFuente: null };
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export default function Ajustes() {
@@ -32,12 +35,14 @@ export default function Ajustes() {
       permisos: await permisosConcedidos().catch(() => false),
       semanal: await recordatorioRespaldoActivo().catch(() => false),
       ultimo: await obtenerAjuste('ultimo_respaldo').catch(() => null),
-      tasa: await cargarTasa().catch(() => ({ tasa: null as number | null, fecha: null as string | null })),
+      tasa: await cargarTasa().catch(() => TASA_VACIA),
     }),
-    { permisos: false, semanal: false, ultimo: null as string | null, tasa: { tasa: null as number | null, fecha: null as string | null } }
+    { permisos: false, semanal: false, ultimo: null as string | null, tasa: TASA_VACIA }
   );
   const [ocupado, setOcupado] = useState<null | 'exportar' | 'importar'>(null);
   const [tasaTxt, setTasaTxt] = useState('');
+  const [actualizando, setActualizando] = useState(false);
+  const [errorTasa, setErrorTasa] = useState<string | null>(null);
 
   useEffect(() => {
     setTasaTxt(datos.tasa.tasa ? String(datos.tasa.tasa) : '');
@@ -77,15 +82,34 @@ export default function Ajustes() {
     recargar();
   };
 
-  const guardarLaTasa = async () => {
+  const actualizarAhora = async () => {
+    setActualizando(true);
+    const r = await actualizarTasaAuto(true);
+    setErrorTasa(r.error);
+    setActualizando(false);
+    recargar();
+  };
+
+  const cambiarModo = async (modo: 'auto' | 'manual') => {
+    await establecerModo(modo);
+    if (modo === 'auto') await actualizarAhora();
+    else recargar();
+  };
+
+  const cambiarFuente = async (fuente: 'oficial' | 'paralelo') => {
+    await establecerModo('auto', fuente);
+    await actualizarAhora();
+  };
+
+  const guardarManual = async () => {
     const t = parseMonto(tasaTxt);
     if (tasaTxt.trim() === '') {
-      await guardarTasa(null);
+      await guardarTasaManual(null);
       Alert.alert('Tasa eliminada', 'Ya no se mostrarán equivalentes en bolívares.');
     } else if (t === null || t <= 0) {
       return Alert.alert('Tasa inválida', 'Escribe cuántos bolívares equivalen a $1 (ej. 45,50).');
     } else {
-      await guardarTasa(t);
+      await guardarTasaManual(t);
       Alert.alert('Tasa guardada', `$1 = Bs ${t}. Verás los equivalentes en bolívares.`);
     }
     recargar();
@@ -147,15 +171,47 @@ export default function Ajustes() {
 
       <Seccion titulo="Moneda">
         <Text style={{ color: colores.suave }}>
-          Opcional: si cobras en $ y quieres ver el equivalente en bolívares, escribe la tasa del día. Déjala vacía para ocultarlos.
+          Muestra el equivalente en bolívares junto a los montos en $. En modo automático la tasa se actualiza sola desde DolarApi (BCV o paralelo) cuando hay internet; sin conexión se usa la última guardada.
         </Text>
-        <Campo etiqueta="Bolívares por $1" value={tasaTxt} onChangeText={setTasaTxt} keyboardType="decimal-pad" placeholder="Ej: 45.50" />
-        {datos.tasa.fecha && (
-          <Text style={{ color: colores.suave, fontSize: 12 }}>
-            Actualizada: {format(new Date(datos.tasa.fecha), "d 'de' MMM yyyy, HH:mm", { locale: es })}
-          </Text>
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          <Chip etiqueta="Automática" activo={datos.tasa.modo === 'auto'} onPress={() => cambiarModo('auto')} />
+          <Chip etiqueta="Manual" activo={datos.tasa.modo === 'manual'} onPress={() => cambiarModo('manual')} />
+        </View>
+        {datos.tasa.modo === 'auto' ? (
+          <>
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              <Chip etiqueta="BCV (oficial)" activo={datos.tasa.fuente === 'oficial'} onPress={() => cambiarFuente('oficial')} />
+              <Chip etiqueta="Paralelo" activo={datos.tasa.fuente === 'paralelo'} onPress={() => cambiarFuente('paralelo')} />
+            </View>
+            <Tarjeta>
+              <Text style={{ fontSize: 18, fontWeight: '800', color: colores.texto }}>
+                {datos.tasa.tasa ? `Bs ${formatoEs(datos.tasa.tasa)} por $1` : 'Aún sin tasa'}
+              </Text>
+              {datos.tasa.fechaFuente && (
+                <Text style={{ color: colores.suave, fontSize: 12 }}>
+                  Valor publicado el {format(new Date(datos.tasa.fechaFuente), "d 'de' MMM yyyy", { locale: es })}
+                </Text>
+              )}
+              {datos.tasa.fecha && (
+                <Text style={{ color: colores.suave, fontSize: 12 }}>
+                  Última consulta: {format(new Date(datos.tasa.fecha), "d 'de' MMM yyyy, HH:mm", { locale: es })}
+                </Text>
+              )}
+              {!!errorTasa && <Text style={{ color: colores.peligro, fontSize: 12 }}>{errorTasa} Se usa la última tasa guardada.</Text>}
+            </Tarjeta>
+            <Boton titulo="Actualizar ahora" variante="secundario" onPress={actualizarAhora} cargando={actualizando} />
+          </>
+        ) : (
+          <>
+            <Campo etiqueta="Bolívares por $1" value={tasaTxt} onChangeText={setTasaTxt} keyboardType="decimal-pad" placeholder="Ej: 45.50" />
+            {datos.tasa.fecha && (
+              <Text style={{ color: colores.suave, fontSize: 12 }}>
+                Guardada: {format(new Date(datos.tasa.fecha), "d 'de' MMM yyyy, HH:mm", { locale: es })}
+              </Text>
+            )}
+            <Boton titulo="Guardar tasa" variante="secundario" onPress={guardarManual} />
+          </>
         )}
-        <Boton titulo="Guardar tasa" variante="secundario" onPress={guardarLaTasa} />
       </Seccion>
 
       <Seccion titulo="Notificaciones">

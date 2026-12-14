@@ -2,11 +2,11 @@ import * as Notifications from 'expo-notifications';
 import { Stack, useRouter, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Text, View } from 'react-native';
 import { getDb } from '../src/db/database';
 import { configurarNotificaciones, pedirPermisos } from '../src/services/notificaciones';
 import { inicializarRecordatorioRespaldo } from '../src/services/respaldoRecordatorio';
-import { cargarTasa } from '../src/services/tasa';
+import { actualizarTasaAuto, cargarTasa } from '../src/services/tasa';
 import { colores } from '../src/theme';
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
@@ -45,6 +45,16 @@ export default function RootLayout() {
       })
       .catch(() => {});
   }, []);
+
+  // Tasa en Bs: se actualiza sola al abrir la app y al volver a ella (si la última consulta tiene más de 6 h).
+  useEffect(() => {
+    if (!listo) return;
+    actualizarTasaAuto().catch(() => {});
+    const sub = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') actualizarTasaAuto().catch(() => {});
+    });
+    return () => sub.remove();
+  }, [listo]);
 
   // Tocar una notificación: abre el encargo, o Ajustes si es el aviso de respaldo.
   useEffect(() => {

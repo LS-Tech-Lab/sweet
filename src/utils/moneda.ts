@@ -1,12 +1,31 @@
+import { useSyncExternalStore } from 'react';
+
 // Moneda principal ($). Opcionalmente se muestra el equivalente en bolívares según la tasa guardada en Ajustes.
 export const MONEDA = '$';
 export const dinero = (n: number) => `${MONEDA}${n.toFixed(2)}`;
 
 let tasaBs: number | null = null;
 export const getTasa = () => tasaBs;
+const oyentes = new Set<() => void>();
 export const setTasa = (t: number | null) => {
-  tasaBs = t !== null && t > 0 ? t : null;
+  const nueva = t !== null && t > 0 ? t : null;
+  if (nueva === tasaBs) return;
+  tasaBs = nueva;
+  oyentes.forEach((f) => f());
 };
+
+/** Hook: re-renderiza el componente cuando cambia la tasa (por ejemplo, al actualizarse sola). */
+export function useTasa(): number | null {
+  return useSyncExternalStore(
+    (cb) => {
+      oyentes.add(cb);
+      return () => {
+        oyentes.delete(cb);
+      };
+    },
+    () => tasaBs
+  );
+}
 
 /** 1234.5 -> "1.234,50" */
 export function formatoEs(n: number): string {

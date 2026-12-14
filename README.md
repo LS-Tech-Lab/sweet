@@ -33,7 +33,7 @@ Si `npm install` falla con `ERESOLVE`, el repo ya incluye `.npmrc` con `legacy-p
 - **Caja**: pagos, compras, gastos, balance del día y del mes, y **resumen mensual** (cualquier mes: balance, pedidos, ticket promedio, mejores clientes, lo más vendido).
 - **Catálogo** de productos con precios: en un encargo, "+ Agregar del catálogo" suma líneas y total.
 - **Recetas y costeo** (Ajustes → Recetas y costeo): ingredientes con precio de compra, recetas con porciones, costo total y por porción, precio sugerido según tu % de ganancia y margen real si indicas tu precio de venta. Convierte g↔kg y ml↔l.
-- **Moneda**: tasa opcional (Ajustes → Moneda). Si la configuras, se muestra "≈ Bs …" junto a totales, saldos, comprobante y mensajes.
+- **Moneda**: la tasa en Bs se actualiza sola desde [DolarApi](https://ve.dolarapi.com) (BCV o paralelo, a elección) al abrir la app y al volver a ella si la última consulta tiene más de 6 h. Sin internet o si la API falla, se usa la última tasa guardada. También hay modo manual (Ajustes → Moneda). Se muestra "≈ Bs …" junto a totales, saldos, comprobante y mensajes.
 - **Respaldo**: exportar/importar JSON (esquema 3) + aviso semanal opcional (domingos 6 p. m.).
 
 ## Recordatorios automáticos
@@ -72,7 +72,7 @@ assets/              Íconos generados desde el cupcake del logo
 - Fechas locales (`YYYY-MM-DD`, `HH:mm`); `fecha_hora` de recordatorios en ISO con zona local.
 - Esquema versionado con `PRAGMA user_version`: nunca edites una migración vieja, agrega una nueva.
 - El catálogo es una plantilla: cambiar un precio no altera encargos ya creados. "Lo más vendido" solo cuenta líneas agregadas desde el catálogo.
-- La tasa de cambio es manual (no consulta internet).
+- Única conexión a internet de la app: una petición GET a `https://ve.dolarapi.com/v1/dolares/{oficial|paralelo}` para leer la tasa (no se envía ningún dato tuyo). Todo lo demás funciona sin conexión. Cliente en `src/services/dolarApi.ts`.
 
 ## Limitaciones
 - iOS permite máx. 64 notificaciones locales pendientes (~16 encargos activos).
