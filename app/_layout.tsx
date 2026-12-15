@@ -102,12 +102,13 @@ export default function RootLayout() {
         <Stack.Screen name="catalogo/index" options={{ title: 'Catálogo' }} />
         <Stack.Screen name="catalogo/nuevo" options={{ title: 'Nuevo producto' }} />
         <Stack.Screen name="catalogo/editar/[id]" options={{ title: 'Editar producto' }} />
-        <Stack.Screen name="costeo/index" options={{ title: 'Recetas y costeo' }} />
-        <Stack.Screen name="costeo/ingrediente" options={{ title: 'Ingrediente' }} />
+        <Stack.Screen name="costeo/index" options={{ title: 'Materiales y recetas' }} />
+        <Stack.Screen name="costeo/material" options={{ title: 'Material' }} />
         <Stack.Screen name="costeo/receta" options={{ title: 'Receta' }} />
         <Stack.Screen name="resumen" options={{ title: 'Resumen mensual' }} />
         <Stack.Screen name="registro/pago" options={{ title: 'Registrar pago' }} />
         <Stack.Screen name="registro/compra" options={{ title: 'Nueva compra' }} />
+        <Stack.Screen name="registro/compra-detallada" options={{ title: 'Compra por materiales' }} />
         <Stack.Screen name="registro/gasto" options={{ title: 'Nuevo gasto' }} />
       </Stack>
     </>

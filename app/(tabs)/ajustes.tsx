@@ -166,7 +166,7 @@ export default function Ajustes() {
     <Pantalla>
       <Seccion titulo="Negocio">
         <Boton titulo="Catálogo de productos" variante="secundario" onPress={() => router.push('/catalogo')} />
-        <Boton titulo="Recetas y costeo" variante="secundario" onPress={() => router.push('/costeo')} />
+        <Boton titulo="Materiales y recetas" variante="secundario" onPress={() => router.push('/costeo')} />
       </Seccion>
 
       <Seccion titulo="Moneda">

@@ -31,10 +31,14 @@ Si `npm install` falla con `ERESOLVE`, el repo ya incluye `.npmrc` con `legacy-p
 - **Encargos**: lista con filtros y **calendario** mensual de entregas. Detalle con pagos, fotos de referencia, recordatorios, WhatsApp, comprobante PDF y duplicar.
 - **Clientes**: CRUD, historial de encargos y chat de WhatsApp.
 - **Caja**: pagos, compras, gastos, balance del día y del mes, y **resumen mensual** (cualquier mes: balance, pedidos, ticket promedio, mejores clientes, lo más vendido).
-- **Catálogo** de productos con precios: en un encargo, "+ Agregar del catálogo" suma líneas y total.
-- **Recetas y costeo** (Ajustes → Recetas y costeo): ingredientes con precio de compra, recetas con porciones, costo total y por porción, precio sugerido según tu % de ganancia y margen real si indicas tu precio de venta. Convierte g↔kg y ml↔l.
+- **Catálogo** de productos con precios: en un encargo, "+ Agregar del catálogo" suma líneas y total. Cada producto puede vincularse a una **receta** y muestra su costo y margen.
+- **Materiales y recetas** (Ajustes → Materiales y recetas):
+  - **Materiales** con categoría, unidad base (g/ml/un), **presentaciones** (ej. "Paquete 1 kg" = 1000 g) y política de costo (último precio, promedio o máximo de las últimas 3 compras). El costo sale de la última compra registrada o, si no hay, del precio de referencia.
+  - **Recetas** con componentes (Receta, Relleno, Cobertura…), líneas base u opcionales, líneas que pueden quedar fuera del costo, **sub-recetas** reutilizables, % de mano de obra / gas / mantenimiento, factor de precio, rendimiento, alérgenos y tu precio de venta. Cálculo idéntico a tu Excel (ver pruebas).
+  - **Compra por materiales** (Caja → + Compra → "Por materiales"): registra proveedor, artículos, presentación, cantidad y precio. Actualiza el costo de las recetas automáticamente y cuenta en Caja como cualquier compra.
+  - Los ingredientes y recetas del costeo anterior se migraron solos al modelo nuevo.
 - **Moneda**: la tasa en Bs se actualiza sola desde [DolarApi](https://ve.dolarapi.com) (BCV o paralelo, a elección) al abrir la app y al volver a ella si la última consulta tiene más de 6 h. Sin internet o si la API falla, se usa la última tasa guardada. También hay modo manual (Ajustes → Moneda). Se muestra "≈ Bs …" junto a totales, saldos, comprobante y mensajes.
-- **Respaldo**: exportar/importar JSON (esquema 3) + aviso semanal opcional (domingos 6 p. m.).
+- **Respaldo**: exportar/importar JSON (esquema 4: incluye materiales, presentaciones, recetas, compras con líneas, categorías y proveedores; los respaldos de versiones anteriores se pueden importar y se convierten) + aviso semanal opcional (domingos 6 p. m.).
 
 ## Recordatorios automáticos
 | Tipo | Cuándo |
@@ -56,11 +60,31 @@ Se reprograman al editar fecha/hora o estado, se cancelan al marcar entregado o 
 - **Las fotos de referencia NO van en el JSON** (pesan demasiado). Quedan en la carpeta privada de la app: se pierden si desinstalas o cambias de teléfono, y se borran al importar un respaldo.
 - Tras importar se cancelan y reprograman los recordatorios.
 
+## Pruebas automáticas
+```bash
+npm test      # requiere Node 22.13 o superior (usa node:sqlite)
+```
+- `tests/costeo.golden.test.ts`: el motor de costos debe dar los mismos resultados que las columnas calculadas de tu Excel *Recetas_y_Costos_v2* (55 recetas: materiales, mano de obra, indirectos, total, precio sugerido, costo por unidad, líneas sin precio y estado). El archivo `tests/fixture-recetas.json` contiene datos de tu negocio: mantén el repositorio privado.
+- `tests/costeo.unit.test.ts`: sub-recetas, ciclos, líneas excluidas y políticas de costo.
+- `tests/respaldo.test.ts`: migraciones y respaldo contra una base SQLite real (ida y vuelta, conversión de respaldos v1/v3, archivos inválidos y reversión si falla a mitad de camino).
+
+## Modelo de datos (esquema 4)
+`categorias` · `proveedores` · `materiales` → `material_presentaciones`, `material_alias`, `material_equivalencias` · `compras` → `compra_lineas` · `recetas` → `receta_lineas` (material **o** sub-receta) · `productos` (→ receta) · `clientes`, `encargos`, `pagos`, `gastos`, `recordatorios`, `fotos`, `ajustes`.
+Las tablas `ingredientes` y `receta_items` del costeo anterior quedan como legado sin uso. `material_alias` y `material_equivalencias` ya existen para las próximas fases (lectura de facturas y recetas por foto).
+
+## Hoja de ruta
+1. ✅ Modelo unificado de materiales, compras y recetas (sin nube).
+2. Sincronización entre dispositivos (Supabase + PowerSync, **una sola cuenta** compartida; los IDs pasan a UUID en esa fase usando el respaldo JSON).
+3. Foto de factura → compra con materiales (con revisión antes de guardar).
+4. Foto de receta → receta costeada.
+5. Asistente para vincular tus artículos con ingredientes e importar tus Excel; margen por producto.
+6. Endurecimiento (límites, backups automáticos, pruebas de extremo a extremo).
+
 ## Estructura
 ```
 app/                 Pantallas (Expo Router): (tabs)/ hoy, encargos, clientes, caja, ajustes · encargo/ cliente/ catalogo/ costeo/ registro/ · resumen.tsx
 src/db/              database.ts, migrations.ts (v1–v3), repos/ (uno por tabla)
-src/services/        notificaciones, recordatoriosEncargo, respaldo, comprobante, costeo, balance, resumen, fotos, tasa
+src/services/        notificaciones, recordatoriosEncargo, respaldo (+ respaldoNucleo), comprobante, costeo (motor puro), balance, resumen, fotos, tasa, dolarApi
 src/components/      Tarjeta, Boton, Campo, Chip, selectores, formularios, calendario…
 src/config/negocio.ts  Datos del negocio (comprobante) y código de país de WhatsApp
 src/theme.ts         Paleta del logo (rosa #E24294, marrón #5C3A21)
