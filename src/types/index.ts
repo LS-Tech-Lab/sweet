@@ -76,8 +76,10 @@ export interface Producto {
   precio: number;
   notas: string | null;
   creado_en: string;
+  receta_id: number | null; // receta con la que se calcula el costo/margen del producto
+  categoria_id: number | null;
 }
-export type DatosProducto = Pick<Producto, 'nombre' | 'precio' | 'notas'>;
+export type DatosProducto = Pick<Producto, 'nombre' | 'precio' | 'notas' | 'receta_id'>;
 
 export type UnidadMedida = 'g' | 'kg' | 'ml' | 'l' | 'unidad';
 export const UNIDADES: UnidadMedida[] = ['g', 'kg', 'ml', 'l', 'unidad'];
@@ -89,38 +91,89 @@ export interface Foto {
   creado_en: string;
 }
 
-export interface Ingrediente {
+
+// ---------- Modelo unificado de materiales y recetas (esquema 4) ----------
+export type UnidadBase = 'g' | 'ml' | 'un';
+export type PoliticaCosto = 'ultimo' | 'promedio3' | 'maximo';
+export type TipoCategoria = 'material' | 'producto' | 'receta';
+
+export interface Categoria {
+  id: number;
+  tipo: TipoCategoria;
+  nombre: string;
+  entra_costeo: number; // 1 = sus materiales entran al costo de las recetas
+}
+
+export interface Proveedor {
   id: number;
   nombre: string;
-  unidad: UnidadMedida;
-  cantidad_compra: number; // cuánto trae el empaque que compras (ej. 1 kg)
-  precio_compra: number; // lo que pagas por esa cantidad
+  telefono: string | null;
+  notas: string | null;
   creado_en: string;
 }
-export type DatosIngrediente = Pick<Ingrediente, 'nombre' | 'unidad' | 'cantidad_compra' | 'precio_compra'>;
+
+export interface Material {
+  id: number;
+  nombre: string;
+  categoria_id: number | null;
+  unidad_base: UnidadBase;
+  politica_costo: PoliticaCosto;
+  notas: string | null;
+  activo: number;
+  codigo_legado: string | null;
+  creado_en: string;
+  actualizado_en: string;
+}
+export type DatosMaterial = Pick<Material, 'nombre' | 'categoria_id' | 'unidad_base' | 'politica_costo' | 'notas'>;
+
+export interface Presentacion {
+  id: number;
+  material_id: number;
+  descripcion: string; // "Saco 25 kg", "Paquete 900 g"
+  cantidad_base: number; // cuántos g/ml/un trae
+  precio_ref: number | null; // precio de referencia en $ (se usa si aún no hay compras)
+  es_default: number;
+}
+
+export interface CompraLinea {
+  id: number;
+  compra_id: number;
+  material_id: number | null;
+  presentacion_id: number | null;
+  descripcion: string;
+  cantidad: number; // cuántas presentaciones se compraron
+  precio_unit: number | null; // $ por presentación
+  importe: number;
+}
 
 export interface Receta {
   id: number;
   nombre: string;
-  porciones: number;
-  margen: number; // % de ganancia sobre el costo
-  precio_venta: number | null;
+  categoria_id: number | null;
+  presentacion: string | null; // "1 kg", "20 personas"
+  rendimiento_und: number | null; // unidades/porciones que rinde
+  pct_mano_obra: number; // fracción: 1 = 100 % de los materiales
+  pct_gas: number;
+  pct_mantenimiento: number;
+  factor_precio: number; // precio sugerido = costo total × factor
+  precio_venta: number | null; // tu precio real por unidad (opcional)
+  alergenos: string | null;
   notas: string | null;
+  activa: number;
+  codigo_legado: string | null;
   creado_en: string;
+  actualizado_en: string | null;
 }
-export type DatosReceta = Pick<Receta, 'nombre' | 'porciones' | 'margen' | 'precio_venta' | 'notas'>;
+export type DatosReceta = Omit<Receta, 'id' | 'creado_en' | 'actualizado_en' | 'codigo_legado'>;
 
-export interface RecetaItem {
+export interface RecetaLinea {
   id: number;
   receta_id: number;
-  ingrediente_id: number;
-  cantidad: number;
-  unidad: UnidadMedida;
-}
-/** Línea de receta con los datos del ingrediente (para calcular costos). */
-export interface RecetaItemDetalle extends RecetaItem {
-  ing_nombre: string;
-  ing_unidad: UnidadMedida;
-  ing_cantidad_compra: number;
-  ing_precio_compra: number;
+  componente: string; // "Receta", "Relleno", "Cobertura"…
+  tipo: 'base' | 'opcional';
+  material_id: number | null;
+  subreceta_id: number | null; // alternativa a material: usa otra receta
+  cantidad: number; // en unidad base del material (g/ml/un) o nº de tandas si es sub-receta
+  incluido_en_costo: number;
+  nota: string | null;
 }

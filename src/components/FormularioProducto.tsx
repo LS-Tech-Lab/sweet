@@ -3,6 +3,7 @@ import { Alert, View } from 'react-native';
 import { DatosProducto, Producto } from '../types';
 import { parseMonto, vacioANull } from '../utils/validacion';
 import { Boton } from './Boton';
+import { SelectorReceta } from './SelectorReceta';
 import { Campo } from './Campo';
 import { Pantalla } from './Pantalla';
 
@@ -16,6 +17,7 @@ export function FormularioProducto({ inicial, onGuardar, onEliminar }: Props) {
   const [nombre, setNombre] = useState(inicial?.nombre ?? '');
   const [precio, setPrecio] = useState(inicial ? String(inicial.precio) : '');
   const [notas, setNotas] = useState(inicial?.notas ?? '');
+  const [recetaId, setRecetaId] = useState<number | null>(inicial?.receta_id ?? null);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [guardando, setGuardando] = useState(false);
 
@@ -28,7 +30,7 @@ export function FormularioProducto({ inicial, onGuardar, onEliminar }: Props) {
     if (Object.keys(e).length > 0 || p === null) return;
     setGuardando(true);
     try {
-      await onGuardar({ nombre: nombre.trim(), precio: p, notas: vacioANull(notas) });
+      await onGuardar({ nombre: nombre.trim(), precio: p, notas: vacioANull(notas), receta_id: recetaId });
     } catch (err) {
       Alert.alert('No se pudo guardar', err instanceof Error ? err.message : String(err));
     } finally {
@@ -56,6 +58,7 @@ export function FormularioProducto({ inicial, onGuardar, onEliminar }: Props) {
     <Pantalla>
       <Campo etiqueta="Nombre" value={nombre} onChangeText={setNombre} error={errores.nombre} placeholder="Ej: Torta de chocolate (20 personas)" />
       <Campo etiqueta="Precio" value={precio} onChangeText={setPrecio} keyboardType="decimal-pad" error={errores.precio} placeholder="0" />
+      <SelectorReceta valor={recetaId} onChange={setRecetaId} />
       <Campo etiqueta="Notas (opcional)" value={notas} onChangeText={setNotas} multiline />
       <Boton titulo="Guardar" onPress={guardar} cargando={guardando} />
       {onEliminar && (

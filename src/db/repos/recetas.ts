@@ -1,15 +1,32 @@
-import { DatosReceta, Receta, RecetaItemDetalle, UnidadMedida } from '../../types';
+import { Contexto, LineaCalc, ResultadoReceta, calcularReceta, paramsDeReceta } from '../../services/costeo';
+import { DatosReceta, Receta, RecetaLinea, UnidadBase } from '../../types';
 import { getDb } from '../database';
+import { costosBase } from './materiales';
 
-const SELECT_ITEMS = `
-SELECT i.id, i.receta_id, i.ingrediente_id, i.cantidad, i.unidad,
-       g.nombre AS ing_nombre, g.unidad AS ing_unidad,
-       g.cantidad_compra AS ing_cantidad_compra, g.precio_compra AS ing_precio_compra
-FROM receta_items i JOIN ingredientes g ON g.id = i.ingrediente_id`;
+export interface RecetaLista extends Receta {
+  categoria: string | null;
+}
+export interface LineaDetalle extends RecetaLinea {
+  material_nombre: string | null;
+  unidad_base: UnidadBase | null;
+  subreceta_nombre: string | null;
+}
+export interface LineaInput {
+  componente: string;
+  tipo: 'base' | 'opcional';
+  material_id: number | null;
+  subreceta_id: number | null;
+  cantidad: number;
+  incluido_en_costo: boolean;
+  nota: string | null;
+}
 
-export async function listarRecetas(): Promise<Receta[]> {
+export async function listarRecetas(): Promise<RecetaLista[]> {
   const db = await getDb();
-  return db.getAllAsync<Receta>('SELECT * FROM recetas ORDER BY nombre COLLATE NOCASE');
+  return db.getAllAsync<RecetaLista>(
+    `SELECT r.*, c.nombre AS categoria FROM recetas r LEFT JOIN categorias c ON c.id = r.categoria_id
+     WHERE r.activa = 1 ORDER BY r.nombre COLLATE NOCASE`
+  );
 }
 
 export async function obtenerReceta(id: number): Promise<Receta | null> {
@@ -17,51 +34,65 @@ export async function obtenerReceta(id: number): Promise<Receta | null> {
   return db.getFirstAsync<Receta>('SELECT * FROM recetas WHERE id = ?', [id]);
 }
 
-export async function listarItemsDeReceta(recetaId: number): Promise<RecetaItemDetalle[]> {
+export async function listarLineas(recetaId: number): Promise<LineaDetalle[]> {
   const db = await getDb();
-  return db.getAllAsync<RecetaItemDetalle>(`${SELECT_ITEMS} WHERE i.receta_id = ? ORDER BY i.id`, [recetaId]);
+  return db.getAllAsync<LineaDetalle>(
+    `SELECT l.*, m.nombre AS material_nombre, m.unidad_base AS unidad_base, s.nombre AS subreceta_nombre
+     FROM receta_lineas l
+     LEFT JOIN materiales m ON m.id = l.material_id
+     LEFT JOIN recetas s ON s.id = l.subreceta_id
+     WHERE l.receta_id = ? ORDER BY l.id`,
+    [recetaId]
+  );
 }
 
-export async function listarTodosLosItems(): Promise<RecetaItemDetalle[]> {
+async function hayCiclo(recetaId: number, lineas: LineaInput[]): Promise<boolean> {
   const db = await getDb();
-  return db.getAllAsync<RecetaItemDetalle>(`${SELECT_ITEMS} ORDER BY i.id`);
-}
-
-export interface LineaReceta {
-  ingrediente_id: number;
-  cantidad: number;
-  unidad: UnidadMedida;
+  const todas = await db.getAllAsync<{ receta_id: number; subreceta_id: number }>('SELECT receta_id, subreceta_id FROM receta_lineas WHERE subreceta_id IS NOT NULL');
+  const hijos = new Map<number, number[]>();
+  for (const t of todas) if (t.receta_id !== recetaId) hijos.set(t.receta_id, [...(hijos.get(t.receta_id) ?? []), t.subreceta_id]);
+  hijos.set(recetaId, lineas.filter((l) => l.subreceta_id !== null).map((l) => l.subreceta_id as number));
+  const visitados = new Set<number>();
+  const alcanza = (desde: number): boolean => {
+    for (const h of hijos.get(desde) ?? []) {
+      if (h === recetaId) return true;
+      if (visitados.has(h)) continue;
+      visitados.add(h);
+      if (alcanza(h)) return true;
+    }
+    return false;
+  };
+  return alcanza(recetaId);
 }
 
 /** Crea (sin id) o actualiza la receta y reemplaza todas sus líneas, en una transacción. */
-export async function guardarReceta(d: DatosReceta, lineas: LineaReceta[], id?: number): Promise<number> {
+export async function guardarReceta(d: DatosReceta, lineas: LineaInput[], id?: number): Promise<number> {
   const db = await getDb();
+  if (id !== undefined && (await hayCiclo(id, lineas))) throw new Error('Una sub-receta usa esta misma receta (sería un ciclo). Quítala.');
   let recetaId = id ?? 0;
+  const ahora = new Date().toISOString();
   await db.withTransactionAsync(async () => {
+    const v = [d.nombre, d.categoria_id, d.presentacion, d.rendimiento_und, d.pct_mano_obra, d.pct_gas, d.pct_mantenimiento, d.factor_precio, d.precio_venta, d.alergenos, d.notas, d.activa];
     if (id === undefined) {
       const r = await db.runAsync(
-        'INSERT INTO recetas (nombre, porciones, margen, precio_venta, notas, creado_en) VALUES (?, ?, ?, ?, ?, ?)',
-        [d.nombre, d.porciones, d.margen, d.precio_venta, d.notas, new Date().toISOString()]
+        `INSERT INTO recetas (nombre, categoria_id, presentacion, rendimiento_und, pct_mano_obra, pct_gas, pct_mantenimiento, factor_precio, precio_venta, alergenos, notas, activa, creado_en, actualizado_en)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [...v, ahora, ahora]
       );
       recetaId = r.lastInsertRowId;
     } else {
-      await db.runAsync('UPDATE recetas SET nombre = ?, porciones = ?, margen = ?, precio_venta = ?, notas = ? WHERE id = ?', [
-        d.nombre,
-        d.porciones,
-        d.margen,
-        d.precio_venta,
-        d.notas,
-        id,
-      ]);
-      await db.runAsync('DELETE FROM receta_items WHERE receta_id = ?', [id]);
+      await db.runAsync(
+        `UPDATE recetas SET nombre = ?, categoria_id = ?, presentacion = ?, rendimiento_und = ?, pct_mano_obra = ?, pct_gas = ?, pct_mantenimiento = ?,
+         factor_precio = ?, precio_venta = ?, alergenos = ?, notas = ?, activa = ?, actualizado_en = ? WHERE id = ?`,
+        [...v, ahora, id]
+      );
+      await db.runAsync('DELETE FROM receta_lineas WHERE receta_id = ?', [id]);
     }
     for (const l of lineas) {
-      await db.runAsync('INSERT INTO receta_items (receta_id, ingrediente_id, cantidad, unidad) VALUES (?, ?, ?, ?)', [
-        recetaId,
-        l.ingrediente_id,
-        l.cantidad,
-        l.unidad,
-      ]);
+      await db.runAsync(
+        'INSERT INTO receta_lineas (receta_id, componente, tipo, material_id, subreceta_id, cantidad, incluido_en_costo, nota) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [recetaId, l.componente, l.tipo, l.material_id, l.subreceta_id, l.cantidad, l.incluido_en_costo ? 1 : 0, l.nota]
+      );
     }
   });
   return recetaId;
@@ -69,5 +100,32 @@ export async function guardarReceta(d: DatosReceta, lineas: LineaReceta[], id?: 
 
 export async function eliminarReceta(id: number): Promise<void> {
   const db = await getDb();
-  await db.runAsync('DELETE FROM recetas WHERE id = ?', [id]);
+  const uso = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM receta_lineas WHERE subreceta_id = ?', [id]);
+  if ((uso?.n ?? 0) > 0) throw new Error('Esta receta se usa como sub-receta en otras recetas. Quítala de ahí primero.');
+  await db.runAsync('DELETE FROM recetas WHERE id = ?', [id]); // los productos enlazados quedan sin receta
+}
+
+/* ----------------------------- costeo global ----------------------------- */
+export interface CosteoGlobal {
+  costos: Map<number, number | null>;
+  recetas: Map<number, { params: ReturnType<typeof paramsDeReceta>; lineas: LineaCalc[] }>;
+  ctx: Contexto;
+  resultados: Map<number, ResultadoReceta>;
+}
+
+/** Carga costos de materiales y recetas, y calcula todas las recetas. */
+export async function costearTodas(): Promise<CosteoGlobal> {
+  const db = await getDb();
+  const [costos, recetas, lineas] = await Promise.all([
+    costosBase(),
+    db.getAllAsync<Receta>('SELECT * FROM recetas'),
+    db.getAllAsync<RecetaLinea>('SELECT * FROM receta_lineas'),
+  ]);
+  const mapa = new Map<number, { params: ReturnType<typeof paramsDeReceta>; lineas: LineaCalc[] }>();
+  for (const r of recetas) mapa.set(r.id, { params: paramsDeReceta(r), lineas: [] });
+  for (const l of lineas) mapa.get(l.receta_id)?.lineas.push({ material_id: l.material_id, subreceta_id: l.subreceta_id, cantidad: l.cantidad, incluido_en_costo: l.incluido_en_costo });
+  const ctx: Contexto = { costoMaterial: (id) => costos.get(id) ?? null, receta: (id) => mapa.get(id) };
+  const resultados = new Map<number, ResultadoReceta>();
+  for (const [id, r] of mapa) resultados.set(id, calcularReceta(r.params, r.lineas, ctx, id));
+  return { costos, recetas: mapa, ctx, resultados };
 }

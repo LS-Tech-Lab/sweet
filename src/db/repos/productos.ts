@@ -13,10 +13,11 @@ export async function obtenerProducto(id: number): Promise<Producto | null> {
 
 export async function crearProducto(d: DatosProducto): Promise<number> {
   const db = await getDb();
-  const r = await db.runAsync('INSERT INTO productos (nombre, precio, notas, creado_en) VALUES (?, ?, ?, ?)', [
+  const r = await db.runAsync('INSERT INTO productos (nombre, precio, notas, receta_id, creado_en) VALUES (?, ?, ?, ?, ?)', [
     d.nombre,
     d.precio,
     d.notas,
+    d.receta_id,
     new Date().toISOString(),
   ]);
   return r.lastInsertRowId;
@@ -24,7 +25,7 @@ export async function crearProducto(d: DatosProducto): Promise<number> {
 
 export async function actualizarProducto(id: number, d: DatosProducto): Promise<void> {
   const db = await getDb();
-  await db.runAsync('UPDATE productos SET nombre = ?, precio = ?, notas = ? WHERE id = ?', [d.nombre, d.precio, d.notas, id]);
+  await db.runAsync('UPDATE productos SET nombre = ?, precio = ?, notas = ?, receta_id = ? WHERE id = ?', [d.nombre, d.precio, d.notas, d.receta_id, id]);
 }
 
 export async function eliminarProducto(id: number): Promise<void> {
