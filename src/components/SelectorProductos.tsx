@@ -18,14 +18,14 @@ export function SelectorProductos({ onAgregar }: Props) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
   const [productos, setProductos] = useState<Producto[]>([]);
-  const [cantidades, setCantidades] = useState<Record<number, number>>({});
+  const [cantidades, setCantidades] = useState<Record<string, number>>({});
 
   const abrir = async () => {
     setCantidades({});
     setProductos(await listarProductos().catch(() => []));
     setAbierto(true);
   };
-  const cambiar = (id: number, delta: number) =>
+  const cambiar = (id: string, delta: number) =>
     setCantidades((c) => ({ ...c, [id]: Math.max(0, (c[id] ?? 0) + delta) }));
 
   const elegidos = productos.filter((p) => (cantidades[p.id] ?? 0) > 0);

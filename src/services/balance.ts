@@ -12,11 +12,11 @@ export interface Balance {
 
 export interface Movimiento {
   tipo: 'pago' | 'compra' | 'gasto';
-  id: number;
+  id: string;
   fecha: string;
   monto: number;
   descripcion: string;
-  encargo_id: number | null;
+  encargo_id: string | null;
 }
 
 /** Balance entre dos fechas YYYY-MM-DD, inclusive. */

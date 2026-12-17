@@ -1,21 +1,17 @@
 import { Pago } from '../../types';
+import { uuid } from '../../utils/uuid';
 import { getDb } from '../database';
 
-export async function listarPagosDeEncargo(encargoId: number): Promise<Pago[]> {
+export async function listarPagosDeEncargo(encargoId: string): Promise<Pago[]> {
   const db = await getDb();
   return db.getAllAsync<Pago>('SELECT * FROM pagos WHERE encargo_id = ? ORDER BY fecha, id', [encargoId]);
 }
 
-// Se usa desde la fase 4 (Caja).
-export async function insertarPago(p: Omit<Pago, 'id'>): Promise<number> {
+export async function insertarPago(p: Omit<Pago, 'id'>): Promise<string> {
   const db = await getDb();
-  const r = await db.runAsync('INSERT INTO pagos (encargo_id, fecha, monto, tipo) VALUES (?, ?, ?, ?)', [
-    p.encargo_id,
-    p.fecha,
-    p.monto,
-    p.tipo,
-  ]);
-  return r.lastInsertRowId;
+  const id = uuid();
+  await db.runAsync('INSERT INTO pagos (id, encargo_id, fecha, monto, tipo) VALUES (?, ?, ?, ?, ?)', [id, p.encargo_id, p.fecha, p.monto, p.tipo]);
+  return id;
 }
 
 export async function sumaPagos(desde: string, hasta: string): Promise<number> {
@@ -24,7 +20,7 @@ export async function sumaPagos(desde: string, hasta: string): Promise<number> {
   return f?.t ?? 0;
 }
 
-export async function eliminarPago(id: number): Promise<void> {
+export async function eliminarPago(id: string): Promise<void> {
   const db = await getDb();
   await db.runAsync('DELETE FROM pagos WHERE id = ?', [id]);
 }

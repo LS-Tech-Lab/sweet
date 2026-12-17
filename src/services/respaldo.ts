@@ -4,7 +4,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Notifications from 'expo-notifications';
 import * as Sharing from 'expo-sharing';
 import { format } from 'date-fns';
-import { getDb } from '../db/database';
+import { comoLike, getDb } from '../db/database';
 import { guardarAjuste } from '../db/repos/ajustes';
 import { VERSION_ESQUEMA } from '../db/migrations';
 import { limpiarTodasLasFotos } from './fotos';
@@ -17,13 +17,8 @@ export { resumenRespaldo, validarRespaldo };
 
 async function conexion(): Promise<DbLike> {
   const db = await getDb();
-  return {
-    getAllAsync: (sql, p = []) => db.getAllAsync(sql, p),
-    runAsync: (sql, p = []) => db.runAsync(sql, p),
-    withTransactionAsync: (fn) => db.withTransactionAsync(fn),
-  };
+  return { getAllAsync: db.getAllAsync, runAsync: db.runAsync, withTransactionAsync: (fn) => db.withTransactionAsync((tx) => fn(comoLike(tx))) };
 }
-export type { Respaldo };
 
 /* ------------------------------ EXPORTAR ------------------------------ */
 export async function construirRespaldo(): Promise<Respaldo> {

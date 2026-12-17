@@ -6,8 +6,8 @@ import { Boton } from './Boton';
 import { Vacio } from './Vacio';
 
 interface Props {
-  valor: number | null;
-  onChange: (id: number | null) => void;
+  valor: string | null;
+  onChange: (id: string | null) => void;
 }
 
 /** Elige la receta con la que se calcula el costo y el margen de un producto. */

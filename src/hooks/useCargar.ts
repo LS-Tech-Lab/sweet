@@ -1,5 +1,6 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { suscribirCambios } from '../db/database';
 
 /** Carga datos y los refresca cada vez que la pantalla recibe foco. */
 export function useCargar<T>(fn: () => Promise<T>, inicial: T, deps: unknown[] = []) {
@@ -9,6 +10,21 @@ export function useCargar<T>(fn: () => Promise<T>, inicial: T, deps: unknown[] =
   const [tick, setTick] = useState(0);
   const fnRef = useRef(fn);
   fnRef.current = fn;
+
+  // Si los datos cambian (por ejemplo, llegan desde otro dispositivo), se vuelve a cargar la pantalla.
+  useEffect(() => {
+    let cancelado = false;
+    let desuscribir: (() => void) | null = null;
+    try {
+      desuscribir = suscribirCambios(() => !cancelado && setTick((t) => t + 1));
+    } catch {
+      // la base aún no está lista: se recarga al volver a enfocar la pantalla
+    }
+    return () => {
+      cancelado = true;
+      desuscribir?.();
+    };
+  }, []);
 
   useFocusEffect(
     useCallback(() => {

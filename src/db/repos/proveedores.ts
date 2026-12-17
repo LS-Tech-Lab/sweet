@@ -1,4 +1,5 @@
 import { Proveedor } from '../../types';
+import { uuid } from '../../utils/uuid';
 import { getDb } from '../database';
 
 export async function listarProveedores(): Promise<Proveedor[]> {
@@ -7,11 +8,12 @@ export async function listarProveedores(): Promise<Proveedor[]> {
 }
 
 /** Devuelve el id del proveedor (lo crea si no existe; ignora mayúsculas). */
-export async function buscarOCrearProveedor(nombre: string): Promise<number> {
+export async function buscarOCrearProveedor(nombre: string): Promise<string> {
   const db = await getDb();
   const limpio = nombre.trim();
-  const f = await db.getFirstAsync<{ id: number }>('SELECT id FROM proveedores WHERE nombre = ? COLLATE NOCASE', [limpio]);
+  const f = await db.getFirstAsync<{ id: string }>('SELECT id FROM proveedores WHERE lower(nombre) = lower(?)', [limpio]);
   if (f) return f.id;
-  const r = await db.runAsync('INSERT INTO proveedores (nombre, creado_en) VALUES (?, ?)', [limpio, new Date().toISOString()]);
-  return r.lastInsertRowId;
+  const id = uuid();
+  await db.runAsync('INSERT INTO proveedores (id, nombre, creado_en) VALUES (?, ?, ?)', [id, limpio, new Date().toISOString()]);
+  return id;
 }

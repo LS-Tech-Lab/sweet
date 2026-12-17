@@ -43,16 +43,16 @@ export interface ParamsReceta {
   precio_venta: number | null;
 }
 export interface LineaCalc {
-  material_id: number | null;
-  subreceta_id: number | null;
+  material_id: string | null;
+  subreceta_id: string | null;
   cantidad: number;
   incluido_en_costo: boolean | number;
 }
 export interface Contexto {
   /** Costo por unidad base del material; null si aún no tiene precio. */
-  costoMaterial: (materialId: number) => number | null;
+  costoMaterial: (materialId: string) => number | null;
   /** Para sub-recetas. */
-  receta: (id: number) => { params: ParamsReceta; lineas: LineaCalc[] } | undefined;
+  receta: (id: string) => { params: ParamsReceta; lineas: LineaCalc[] } | undefined;
 }
 export type EstadoReceta = 'OK' | 'Incompleta' | 'Precio igual al costo' | 'Ciclo';
 
@@ -69,7 +69,7 @@ export interface ResultadoReceta {
   estado: EstadoReceta;
 }
 
-function sumarMateriales(lineas: LineaCalc[], ctx: Contexto, pila: number[]): { materiales: number; sinPrecio: number; ciclo: boolean } {
+function sumarMateriales(lineas: LineaCalc[], ctx: Contexto, pila: string[]): { materiales: number; sinPrecio: number; ciclo: boolean } {
   let materiales = 0;
   let sinPrecio = 0;
   let ciclo = false;
@@ -96,7 +96,7 @@ function sumarMateriales(lineas: LineaCalc[], ctx: Contexto, pila: number[]): { 
   return { materiales, sinPrecio, ciclo };
 }
 
-export function calcularReceta(params: ParamsReceta, lineas: LineaCalc[], ctx: Contexto, idPropio?: number): ResultadoReceta {
+export function calcularReceta(params: ParamsReceta, lineas: LineaCalc[], ctx: Contexto, idPropio?: string): ResultadoReceta {
   const { materiales, sinPrecio, ciclo } = sumarMateriales(lineas, ctx, idPropio !== undefined ? [idPropio] : []);
   const manoObra = materiales * params.pct_mano_obra;
   const indirectos = materiales * (params.pct_gas + params.pct_mantenimiento);

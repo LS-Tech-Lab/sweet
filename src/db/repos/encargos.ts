@@ -1,5 +1,6 @@
 import { DatosEncargo, EncargoDetalle, Estado } from '../../types';
 import { hoyISO } from '../../utils/fechas';
+import { uuid } from '../../utils/uuid';
 import { getDb } from '../database';
 
 const SELECT = `
@@ -27,42 +28,36 @@ export async function listarEncargos(filtro: FiltroEncargos = 'activos'): Promis
   return filas.map(conSaldo);
 }
 
-export async function listarEncargosDeCliente(clienteId: number): Promise<EncargoDetalle[]> {
+export async function listarEncargosDeCliente(clienteId: string): Promise<EncargoDetalle[]> {
   const db = await getDb();
   const filas = await db.getAllAsync<Fila>(`${SELECT} WHERE e.cliente_id = ? ${ORDEN}`, [clienteId]);
   return filas.map(conSaldo);
 }
 
-export async function obtenerEncargo(id: number): Promise<EncargoDetalle | null> {
+export async function obtenerEncargo(id: string): Promise<EncargoDetalle | null> {
   const db = await getDb();
   const f = await db.getFirstAsync<Fila>(`${SELECT} WHERE e.id = ?`, [id]);
   return f ? conSaldo(f) : null;
 }
 
 /** Crea el encargo; si hay abono inicial lo registra también como pago tipo 'abono'. */
-export async function crearEncargo(d: DatosEncargo, abonoInicial: number): Promise<number> {
+export async function crearEncargo(d: DatosEncargo, abonoInicial: number): Promise<string> {
   const db = await getDb();
-  let id = 0;
-  await db.withTransactionAsync(async () => {
-    const r = await db.runAsync(
-      `INSERT INTO encargos (cliente_id, descripcion, fecha_entrega, hora_entrega, estado, precio_total, abono, notas, creado_en)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [d.cliente_id, d.descripcion, d.fecha_entrega, d.hora_entrega, d.estado, d.precio_total, abonoInicial, d.notas, new Date().toISOString()]
+  const id = uuid();
+  await db.withTransactionAsync(async (tx) => {
+    await tx.runAsync(
+      `INSERT INTO encargos (id, cliente_id, descripcion, fecha_entrega, hora_entrega, estado, precio_total, abono, notas, creado_en)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [id, d.cliente_id, d.descripcion, d.fecha_entrega, d.hora_entrega, d.estado, d.precio_total, abonoInicial, d.notas, new Date().toISOString()]
     );
-    id = r.lastInsertRowId;
     if (abonoInicial > 0) {
-      await db.runAsync('INSERT INTO pagos (encargo_id, fecha, monto, tipo) VALUES (?, ?, ?, ?)', [
-        id,
-        hoyISO(),
-        abonoInicial,
-        'abono',
-      ]);
+      await tx.runAsync('INSERT INTO pagos (id, encargo_id, fecha, monto, tipo) VALUES (?, ?, ?, ?, ?)', [uuid(), id, hoyISO(), abonoInicial, 'abono']);
     }
   });
   return id;
 }
 
-export async function actualizarEncargo(id: number, d: DatosEncargo): Promise<void> {
+export async function actualizarEncargo(id: string, d: DatosEncargo): Promise<void> {
   const db = await getDb();
   await db.runAsync(
     `UPDATE encargos SET cliente_id = ?, descripcion = ?, fecha_entrega = ?, hora_entrega = ?,
@@ -71,15 +66,20 @@ export async function actualizarEncargo(id: number, d: DatosEncargo): Promise<vo
   );
 }
 
-export async function cambiarEstado(id: number, estado: Estado): Promise<void> {
+export async function cambiarEstado(id: string, estado: Estado): Promise<void> {
   const db = await getDb();
   await db.runAsync('UPDATE encargos SET estado = ? WHERE id = ?', [estado, id]);
 }
 
-/** Los pagos y recordatorios se borran en cascada (foreign_keys = ON). */
-export async function eliminarEncargo(id: number): Promise<void> {
+/** Borra el encargo junto con sus pagos, fotos y recordatorios (la base local no aplica cascadas). */
+export async function eliminarEncargo(id: string): Promise<void> {
   const db = await getDb();
-  await db.runAsync('DELETE FROM encargos WHERE id = ?', [id]);
+  await db.withTransactionAsync(async (tx) => {
+    await tx.runAsync('DELETE FROM pagos WHERE encargo_id = ?', [id]);
+    await tx.runAsync('DELETE FROM fotos WHERE encargo_id = ?', [id]);
+    await tx.runAsync('DELETE FROM recordatorios WHERE encargo_id = ?', [id]);
+    await tx.runAsync('DELETE FROM encargos WHERE id = ?', [id]);
+  });
 }
 
 /** Encargos activos (no entregados ni cancelados) con entrega entre dos fechas YYYY-MM-DD, inclusive. */

@@ -1,4 +1,5 @@
 import { Categoria, TipoCategoria } from '../../types';
+import { uuid } from '../../utils/uuid';
 import { getDb } from '../database';
 
 export async function listarCategorias(tipo: TipoCategoria): Promise<Categoria[]> {
@@ -7,11 +8,12 @@ export async function listarCategorias(tipo: TipoCategoria): Promise<Categoria[]
 }
 
 /** Devuelve el id de la categoría (la crea si no existe; ignora mayúsculas). */
-export async function buscarOCrearCategoria(tipo: TipoCategoria, nombre: string, entraCosteo = 1): Promise<number> {
+export async function buscarOCrearCategoria(tipo: TipoCategoria, nombre: string, entraCosteo = 1): Promise<string> {
   const db = await getDb();
   const limpio = nombre.trim();
-  const f = await db.getFirstAsync<{ id: number }>('SELECT id FROM categorias WHERE tipo = ? AND nombre = ? COLLATE NOCASE', [tipo, limpio]);
+  const f = await db.getFirstAsync<{ id: string }>('SELECT id FROM categorias WHERE tipo = ? AND lower(nombre) = lower(?)', [tipo, limpio]);
   if (f) return f.id;
-  const r = await db.runAsync('INSERT INTO categorias (tipo, nombre, entra_costeo) VALUES (?, ?, ?)', [tipo, limpio, entraCosteo]);
-  return r.lastInsertRowId;
+  const id = uuid();
+  await db.runAsync('INSERT INTO categorias (id, tipo, nombre, entra_costeo) VALUES (?, ?, ?, ?)', [id, tipo, limpio, entraCosteo]);
+  return id;
 }

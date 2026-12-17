@@ -1,13 +1,15 @@
 // Núcleo del respaldo (puro: sin Expo, para poder probarlo en Node). Guiado por una descripción de tablas:
 // la misma lista sirve para exportar, validar el archivo y reemplazar los datos.
-import { VERSION_ESQUEMA } from '../db/migrations';
 import { ESTADOS } from '../types';
+import { uuid } from '../utils/uuid';
 
 export interface DbLike {
   getAllAsync<T = any>(sql: string, params?: any[]): Promise<T[]>;
   runAsync(sql: string, params?: any[]): Promise<unknown>;
-  withTransactionAsync(fn: () => Promise<void>): Promise<void>;
+  withTransactionAsync(fn: (tx: DbLike) => Promise<void>): Promise<void>;
 }
+/** Versión del formato de respaldo. 5 = ids de texto (UUID) para sincronizar entre dispositivos. */
+export const VERSION_RESPALDO = 5;
 export type Fila = Record<string, any>;
 export interface Respaldo {
   app: string;
@@ -43,7 +45,7 @@ interface TablaSpec {
 }
 
 const AHORA = () => new Date().toISOString();
-const id: Col = { n: 'id', t: 'int' };
+const id: Col = { n: 'id', t: 'txt', noVacio: true };
 const creado: Col = { n: 'creado_en', t: 'txt', def: AHORA };
 const ESTADOS_ENC = ESTADOS.map((e) => e.valor);
 
@@ -53,56 +55,56 @@ export const TABLAS: TablaSpec[] = [
   { n: 'clientes', desde: 1, cols: [id, { n: 'nombre', t: 'txt', noVacio: true }, { n: 'telefono', t: 'txt', nulo: true }, { n: 'notas', t: 'txt', nulo: true }, creado] },
   {
     n: 'materiales', desde: 3,
-    cols: [id, { n: 'nombre', t: 'txt', noVacio: true }, { n: 'categoria_id', t: 'int', nulo: true, fk: 'categorias' }, { n: 'unidad_base', t: 'txt', enum: ['g', 'ml', 'un'] },
+    cols: [id, { n: 'nombre', t: 'txt', noVacio: true }, { n: 'categoria_id', t: 'txt', nulo: true, fk: 'categorias' }, { n: 'unidad_base', t: 'txt', enum: ['g', 'ml', 'un'] },
       { n: 'politica_costo', t: 'txt', enum: ['ultimo', 'promedio3', 'maximo'], def: 'ultimo' }, { n: 'notas', t: 'txt', nulo: true }, { n: 'activo', t: 'int', def: 1 },
       { n: 'codigo_legado', t: 'txt', nulo: true }, creado, { n: 'actualizado_en', t: 'txt', def: AHORA }],
   },
   {
     n: 'material_presentaciones', desde: 3,
-    cols: [id, { n: 'material_id', t: 'int', fk: 'materiales' }, { n: 'descripcion', t: 'txt' }, { n: 'cantidad_base', t: 'num', pos: true }, { n: 'precio_ref', t: 'num', nulo: true }, { n: 'es_default', t: 'int', def: 0 }],
+    cols: [id, { n: 'material_id', t: 'txt', fk: 'materiales' }, { n: 'descripcion', t: 'txt' }, { n: 'cantidad_base', t: 'num', pos: true }, { n: 'precio_ref', t: 'num', nulo: true }, { n: 'es_default', t: 'int', def: 0 }],
   },
-  { n: 'material_alias', desde: 4, cols: [id, { n: 'texto', t: 'txt', noVacio: true }, { n: 'material_id', t: 'int', fk: 'materiales' }, { n: 'presentacion_id', t: 'int', nulo: true, fk: 'material_presentaciones' }] },
-  { n: 'material_equivalencias', desde: 4, cols: [id, { n: 'material_id', t: 'int', fk: 'materiales' }, { n: 'unidad', t: 'txt', noVacio: true }, { n: 'factor_base', t: 'num', pos: true }] },
+  { n: 'material_alias', desde: 4, cols: [id, { n: 'texto', t: 'txt', noVacio: true }, { n: 'material_id', t: 'txt', fk: 'materiales' }, { n: 'presentacion_id', t: 'txt', nulo: true, fk: 'material_presentaciones' }] },
+  { n: 'material_equivalencias', desde: 4, cols: [id, { n: 'material_id', t: 'txt', fk: 'materiales' }, { n: 'unidad', t: 'txt', noVacio: true }, { n: 'factor_base', t: 'num', pos: true }] },
   {
     n: 'recetas', desde: 3,
-    cols: [id, { n: 'nombre', t: 'txt', noVacio: true }, { n: 'categoria_id', t: 'int', nulo: true, fk: 'categorias' }, { n: 'presentacion', t: 'txt', nulo: true },
+    cols: [id, { n: 'nombre', t: 'txt', noVacio: true }, { n: 'categoria_id', t: 'txt', nulo: true, fk: 'categorias' }, { n: 'presentacion', t: 'txt', nulo: true },
       { n: 'rendimiento_und', t: 'num', nulo: true }, { n: 'pct_mano_obra', t: 'num', def: 0 }, { n: 'pct_gas', t: 'num', def: 0 }, { n: 'pct_mantenimiento', t: 'num', def: 0 },
       { n: 'factor_precio', t: 'num', def: 1 }, { n: 'precio_venta', t: 'num', nulo: true }, { n: 'alergenos', t: 'txt', nulo: true }, { n: 'notas', t: 'txt', nulo: true },
       { n: 'activa', t: 'int', def: 1 }, { n: 'codigo_legado', t: 'txt', nulo: true }, creado, { n: 'actualizado_en', t: 'txt', nulo: true }],
   },
   {
     n: 'receta_lineas', desde: 3,
-    cols: [id, { n: 'receta_id', t: 'int', fk: 'recetas' }, { n: 'componente', t: 'txt', def: 'Receta' }, { n: 'tipo', t: 'txt', enum: ['base', 'opcional'], def: 'base' },
-      { n: 'material_id', t: 'int', nulo: true, fk: 'materiales' }, { n: 'subreceta_id', t: 'int', nulo: true, fk: 'recetas' }, { n: 'cantidad', t: 'num' },
+    cols: [id, { n: 'receta_id', t: 'txt', fk: 'recetas' }, { n: 'componente', t: 'txt', def: 'Receta' }, { n: 'tipo', t: 'txt', enum: ['base', 'opcional'], def: 'base' },
+      { n: 'material_id', t: 'txt', nulo: true, fk: 'materiales' }, { n: 'subreceta_id', t: 'txt', nulo: true, fk: 'recetas' }, { n: 'cantidad', t: 'num' },
       { n: 'incluido_en_costo', t: 'int', def: 1 }, { n: 'nota', t: 'txt', nulo: true }],
   },
   {
     n: 'productos', desde: 2,
     cols: [id, { n: 'nombre', t: 'txt', noVacio: true }, { n: 'precio', t: 'num', noNeg: true }, { n: 'notas', t: 'txt', nulo: true }, creado,
-      { n: 'receta_id', t: 'int', nulo: true, fk: 'recetas' }, { n: 'categoria_id', t: 'int', nulo: true, fk: 'categorias' }],
+      { n: 'receta_id', t: 'txt', nulo: true, fk: 'recetas' }, { n: 'categoria_id', t: 'txt', nulo: true, fk: 'categorias' }],
   },
   {
     n: 'encargos', desde: 1,
-    cols: [id, { n: 'cliente_id', t: 'int', fk: 'clientes' }, { n: 'descripcion', t: 'txt' }, { n: 'fecha_entrega', t: 'txt', fecha: true }, { n: 'hora_entrega', t: 'txt', hora: true },
+    cols: [id, { n: 'cliente_id', t: 'txt', fk: 'clientes' }, { n: 'descripcion', t: 'txt' }, { n: 'fecha_entrega', t: 'txt', fecha: true }, { n: 'hora_entrega', t: 'txt', hora: true },
       { n: 'estado', t: 'txt', enum: ESTADOS_ENC }, { n: 'precio_total', t: 'num', noNeg: true }, { n: 'abono', t: 'num', def: 0 }, { n: 'notas', t: 'txt', nulo: true }, creado],
   },
   {
     n: 'recordatorios', desde: 1,
-    cols: [id, { n: 'encargo_id', t: 'int', fk: 'encargos' }, { n: 'tipo', t: 'txt', enum: ['comprar', 'preparar', 'entregar', 'cobrar'] }, { n: 'fecha_hora', t: 'txt' },
+    cols: [id, { n: 'encargo_id', t: 'txt', fk: 'encargos' }, { n: 'tipo', t: 'txt', enum: ['comprar', 'preparar', 'entregar', 'cobrar'] }, { n: 'fecha_hora', t: 'txt' },
       { n: 'notificacion_id', t: 'txt', nulo: true, forzar: null }, { n: 'activo', t: 'int', forzar: 0 }],
   },
   {
     n: 'pagos', desde: 1,
-    cols: [id, { n: 'encargo_id', t: 'int', fk: 'encargos' }, { n: 'fecha', t: 'txt', fecha: true }, { n: 'monto', t: 'num' }, { n: 'tipo', t: 'txt', enum: ['abono', 'saldo'] }],
+    cols: [id, { n: 'encargo_id', t: 'txt', fk: 'encargos' }, { n: 'fecha', t: 'txt', fecha: true }, { n: 'monto', t: 'num' }, { n: 'tipo', t: 'txt', enum: ['abono', 'saldo'] }],
   },
   {
     n: 'compras', desde: 1,
     cols: [id, { n: 'fecha', t: 'txt', fecha: true }, { n: 'proveedor', t: 'txt', nulo: true }, { n: 'descripcion', t: 'txt' }, { n: 'monto', t: 'num' },
-      { n: 'proveedor_id', t: 'int', nulo: true, fk: 'proveedores' }, { n: 'moneda', t: 'txt', def: 'USD' }, { n: 'tasa_bs', t: 'num', nulo: true }, { n: 'origen', t: 'txt', def: 'manual' }],
+      { n: 'proveedor_id', t: 'txt', nulo: true, fk: 'proveedores' }, { n: 'moneda', t: 'txt', def: 'USD' }, { n: 'tasa_bs', t: 'num', nulo: true }, { n: 'origen', t: 'txt', def: 'manual' }],
   },
   {
     n: 'compra_lineas', desde: 4,
-    cols: [id, { n: 'compra_id', t: 'int', fk: 'compras' }, { n: 'material_id', t: 'int', nulo: true, fk: 'materiales' }, { n: 'presentacion_id', t: 'int', nulo: true, fk: 'material_presentaciones' },
+    cols: [id, { n: 'compra_id', t: 'txt', fk: 'compras' }, { n: 'material_id', t: 'txt', nulo: true, fk: 'materiales' }, { n: 'presentacion_id', t: 'txt', nulo: true, fk: 'material_presentaciones' },
       { n: 'descripcion', t: 'txt' }, { n: 'cantidad', t: 'num' }, { n: 'precio_unit', t: 'num', nulo: true }, { n: 'importe', t: 'num' }],
   },
   { n: 'gastos', desde: 1, cols: [id, { n: 'fecha', t: 'txt', fecha: true }, { n: 'descripcion', t: 'txt' }, { n: 'monto', t: 'num' }] },
@@ -166,6 +168,37 @@ function convertirCosteoAntiguo(d: Record<string, unknown>): void {
   delete d.receta_items;
 }
 
+/**
+ * Los respaldos de esquema ≤ 4 usan ids numéricos; desde el esquema 5 los ids son UUID (texto).
+ * Convierte cada id numérico en un UUID nuevo y actualiza las referencias entre tablas.
+ */
+export function remapearIds(d: Record<string, unknown>, salida?: Record<string, Map<string, string>>, gen: () => string = uuid): void {
+  const mapas: Record<string, Map<string, string>> = {};
+  for (const t of TABLAS) {
+    const filas = d[t.n];
+    if (!Array.isArray(filas)) continue;
+    const m = new Map<string, string>();
+    for (const f of filas) if (esObj(f) && f.id !== undefined && f.id !== null) m.set(String(f.id), gen());
+    mapas[t.n] = m;
+  }
+  for (const t of TABLAS) {
+    const filas = d[t.n];
+    if (!Array.isArray(filas)) continue;
+    d[t.n] = filas.map((f) => {
+      if (!esObj(f)) return f;
+      const out: Record<string, unknown> = { ...f };
+      if (f.id !== undefined && f.id !== null) out.id = mapas[t.n].get(String(f.id));
+      for (const c of t.cols.filter((x) => x.fk)) {
+        const v = f[c.n];
+        if (v === undefined || v === null) continue;
+        out[c.n] = mapas[c.fk!]?.get(String(v)) ?? `huerfano:${String(v)}`;
+      }
+      return out;
+    });
+  }
+  if (salida) Object.assign(salida, mapas);
+}
+
 /* ------------------------------ validar ------------------------------ */
 function normalizar(t: TablaSpec, f: Fila, pos: number): Fila {
   const out: Fila = {};
@@ -204,15 +237,16 @@ function normalizar(t: TablaSpec, f: Fila, pos: number): Fila {
 }
 
 /** Valida estructura, tipos, relaciones y versión. Lanza un Error con mensaje en español si algo está mal. */
-export function validarRespaldo(bruto: unknown): Respaldo {
+export function validarRespaldo(bruto: unknown, mapasSalida?: Record<string, Map<string, string>>): Respaldo {
   req(esObj(bruto), 'El archivo no es un respaldo válido.');
   req(bruto.app === APP_ID, 'El archivo no corresponde a esta app.');
   const version = bruto.schemaVersion;
   req(Number.isInteger(version), 'El respaldo no indica su versión de esquema.');
-  req((version as number) <= VERSION_ESQUEMA, `El respaldo es de una versión más nueva (esquema ${version}). Actualiza la app.`);
+  req((version as number) <= VERSION_RESPALDO, `El respaldo es de una versión más nueva (esquema ${version}). Actualiza la app.`);
   req(esObj(bruto.datos), 'El respaldo no contiene datos.');
   const d: Record<string, unknown> = { ...bruto.datos };
   convertirCosteoAntiguo(d);
+  if ((version as number) <= 4) remapearIds(d, mapasSalida);
 
   const datos: Record<string, Fila[]> = {};
   const ids: Record<string, Set<number>> = {};
@@ -271,23 +305,49 @@ export function resumenRespaldo(r: Respaldo): string {
 }
 
 /* ------------------------------ aplicar ------------------------------ */
+/** Reemplaza los datos DENTRO de una transacción ya abierta (`tx`). */
+export async function reemplazarDatosEn(tx: DbLike, r: Respaldo, gen: () => string = uuid): Promise<void> {
+  const claves = CLAVES_AJUSTES.map((c) => `'${c}'`).join(',');
+  for (const t of [...TABLAS].reverse()) {
+    if (r.datos[t.n]) await tx.runAsync(`DELETE FROM ${t.n}`);
+  }
+  for (const t of TABLAS) {
+    const filas = r.datos[t.n];
+    if (!filas) continue;
+    const cols = t.cols.map((c) => c.n);
+    const sql = `INSERT INTO ${t.n} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`;
+    for (const f of filas) await tx.runAsync(sql, cols.map((c) => f[c]));
+  }
+  if (r.datos.ajustes) {
+    await tx.runAsync(`DELETE FROM ajustes WHERE clave IN (${claves})`);
+    for (const a of r.datos.ajustes) await tx.runAsync('INSERT INTO ajustes (id, clave, valor) VALUES (?, ?, ?)', [gen(), a.clave, a.valor]);
+  }
+}
+
 /** Reemplaza los datos por los del respaldo en UNA transacción (si algo falla, no cambia nada). */
 export async function reemplazarDatos(db: DbLike, r: Respaldo): Promise<void> {
-  const claves = CLAVES_AJUSTES.map((c) => `'${c}'`).join(',');
-  await db.withTransactionAsync(async () => {
-    for (const t of [...TABLAS].reverse()) {
-      if (r.datos[t.n]) await db.runAsync(`DELETE FROM ${t.n}`);
-    }
-    for (const t of TABLAS) {
-      const filas = r.datos[t.n];
-      if (!filas) continue;
-      const cols = t.cols.map((c) => c.n);
-      const sql = `INSERT INTO ${t.n} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`;
-      for (const f of filas) await db.runAsync(sql, cols.map((c) => f[c]));
-    }
-    if (r.datos.ajustes) {
-      await db.runAsync(`DELETE FROM ajustes WHERE clave IN (${claves})`);
-      for (const a of r.datos.ajustes) await db.runAsync('INSERT INTO ajustes (clave, valor) VALUES (?, ?)', [a.clave, a.valor]);
-    }
-  });
+  await db.withTransactionAsync((tx) => reemplazarDatosEn(tx, r));
+}
+
+/* ------------------- migración desde la base anterior (ids numéricos) ------------------- */
+export interface DatosLegado {
+  datos: Record<string, Fila[]>;
+  fotos: Fila[];
+  ajustes: Fila[];
+}
+
+/**
+ * Convierte lo leído de la base anterior (esquema 4, ids numéricos) al formato nuevo (UUID).
+ * Los recordatorios no se migran (se reprograman con los ids nuevos). Las fotos se enlazan con los encargos nuevos.
+ */
+export function prepararMigracion(legado: DatosLegado, gen: () => string = uuid): { respaldo: Respaldo; fotos: Fila[]; ajustes: Fila[] } {
+  const mapas: Record<string, Map<string, string>> = {};
+  const respaldo = validarRespaldo({ app: APP_ID, schemaVersion: 4, datos: legado.datos }, mapas);
+  delete respaldo.datos.recordatorios;
+  const fotos: Fila[] = [];
+  for (const f of legado.fotos) {
+    const encargo = mapas.encargos?.get(String(f.encargo_id));
+    if (encargo) fotos.push({ id: gen(), encargo_id: encargo, archivo: f.archivo, creado_en: f.creado_en, subida: 0 });
+  }
+  return { respaldo, fotos, ajustes: legado.ajustes };
 }

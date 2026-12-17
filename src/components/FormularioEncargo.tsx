@@ -15,14 +15,14 @@ import { SelectorProductos } from './SelectorProductos';
 interface Props {
   inicial?: EncargoDetalle;
   plantilla?: EncargoDetalle; // al duplicar: copia cliente, descripción, precio y notas (fecha nueva, sin pagos)
-  clienteIdInicial?: number;
+  clienteIdInicial?: string;
   onGuardar: (d: DatosEncargo, abonoInicial: number) => Promise<void>;
 }
 
 export function FormularioEncargo({ inicial, plantilla, clienteIdInicial, onGuardar }: Props) {
   const base = inicial ?? plantilla;
   const porDefecto = fechaPorDefecto();
-  const [clienteId, setClienteId] = useState<number | null>(base?.cliente_id ?? clienteIdInicial ?? null);
+  const [clienteId, setClienteId] = useState<string | null>(base?.cliente_id ?? clienteIdInicial ?? null);
   const [descripcion, setDescripcion] = useState(base?.descripcion ?? '');
   const [fecha, setFecha] = useState(inicial?.fecha_entrega ?? aFecha(porDefecto));
   const [hora, setHora] = useState(inicial?.hora_entrega ?? aHora(porDefecto));
@@ -54,7 +54,7 @@ export function FormularioEncargo({ inicial, plantilla, clienteIdInicial, onGuar
     try {
       await onGuardar(
         {
-          cliente_id: clienteId as number,
+          cliente_id: clienteId as string,
           descripcion: descripcion.trim(),
           fecha_entrega: fecha,
           hora_entrega: hora,

@@ -13,7 +13,7 @@ export const ESTADOS_FINALES: Estado[] = ['entregado', 'cancelado'];
 export const etiquetaEstado = (e: Estado) => ESTADOS.find((x) => x.valor === e)?.etiqueta ?? e;
 
 export interface Cliente {
-  id: number;
+  id: string;
   nombre: string;
   telefono: string | null;
   notas: string | null;
@@ -25,8 +25,8 @@ export interface ClienteResumen extends Cliente {
 }
 
 export interface Encargo {
-  id: number;
-  cliente_id: number;
+  id: string;
+  cliente_id: string;
   descripcion: string;
   fecha_entrega: string; // YYYY-MM-DD (hora local)
   hora_entrega: string; // HH:mm (hora local)
@@ -45,8 +45,8 @@ export interface EncargoDetalle extends Encargo {
 }
 
 export interface Pago {
-  id: number;
-  encargo_id: number;
+  id: string;
+  encargo_id: string;
   fecha: string; // YYYY-MM-DD
   monto: number;
   tipo: 'abono' | 'saldo';
@@ -62,22 +62,23 @@ export const ETIQUETA_RECORDATORIO: Record<TipoRecordatorio, string> = {
 };
 
 export interface Recordatorio {
-  id: number;
-  encargo_id: number;
+  id: string;
+  encargo_id: string;
   tipo: TipoRecordatorio;
   fecha_hora: string; // ISO con zona horaria local
   notificacion_id: string | null;
   activo: number; // 1 = programado, 0 = inactivo
+  firma: string | null; // huella del encargo con la que se programó (para detectar cambios hechos en otro dispositivo)
 }
 
 export interface Producto {
-  id: number;
+  id: string;
   nombre: string;
   precio: number;
   notas: string | null;
   creado_en: string;
-  receta_id: number | null; // receta con la que se calcula el costo/margen del producto
-  categoria_id: number | null;
+  receta_id: string | null; // receta con la que se calcula el costo/margen del producto
+  categoria_id: string | null;
 }
 export type DatosProducto = Pick<Producto, 'nombre' | 'precio' | 'notas' | 'receta_id'>;
 
@@ -85,10 +86,11 @@ export type UnidadMedida = 'g' | 'kg' | 'ml' | 'l' | 'unidad';
 export const UNIDADES: UnidadMedida[] = ['g', 'kg', 'ml', 'l', 'unidad'];
 
 export interface Foto {
-  id: number;
-  encargo_id: number;
+  id: string;
+  encargo_id: string;
   archivo: string;
   creado_en: string;
+  subida: number; // 1 = el archivo ya está en la nube
 }
 
 
@@ -98,14 +100,14 @@ export type PoliticaCosto = 'ultimo' | 'promedio3' | 'maximo';
 export type TipoCategoria = 'material' | 'producto' | 'receta';
 
 export interface Categoria {
-  id: number;
+  id: string;
   tipo: TipoCategoria;
   nombre: string;
   entra_costeo: number; // 1 = sus materiales entran al costo de las recetas
 }
 
 export interface Proveedor {
-  id: number;
+  id: string;
   nombre: string;
   telefono: string | null;
   notas: string | null;
@@ -113,9 +115,9 @@ export interface Proveedor {
 }
 
 export interface Material {
-  id: number;
+  id: string;
   nombre: string;
-  categoria_id: number | null;
+  categoria_id: string | null;
   unidad_base: UnidadBase;
   politica_costo: PoliticaCosto;
   notas: string | null;
@@ -127,8 +129,8 @@ export interface Material {
 export type DatosMaterial = Pick<Material, 'nombre' | 'categoria_id' | 'unidad_base' | 'politica_costo' | 'notas'>;
 
 export interface Presentacion {
-  id: number;
-  material_id: number;
+  id: string;
+  material_id: string;
   descripcion: string; // "Saco 25 kg", "Paquete 900 g"
   cantidad_base: number; // cuántos g/ml/un trae
   precio_ref: number | null; // precio de referencia en $ (se usa si aún no hay compras)
@@ -136,10 +138,10 @@ export interface Presentacion {
 }
 
 export interface CompraLinea {
-  id: number;
-  compra_id: number;
-  material_id: number | null;
-  presentacion_id: number | null;
+  id: string;
+  compra_id: string;
+  material_id: string | null;
+  presentacion_id: string | null;
   descripcion: string;
   cantidad: number; // cuántas presentaciones se compraron
   precio_unit: number | null; // $ por presentación
@@ -147,9 +149,9 @@ export interface CompraLinea {
 }
 
 export interface Receta {
-  id: number;
+  id: string;
   nombre: string;
-  categoria_id: number | null;
+  categoria_id: string | null;
   presentacion: string | null; // "1 kg", "20 personas"
   rendimiento_und: number | null; // unidades/porciones que rinde
   pct_mano_obra: number; // fracción: 1 = 100 % de los materiales
@@ -167,12 +169,12 @@ export interface Receta {
 export type DatosReceta = Omit<Receta, 'id' | 'creado_en' | 'actualizado_en' | 'codigo_legado'>;
 
 export interface RecetaLinea {
-  id: number;
-  receta_id: number;
+  id: string;
+  receta_id: string;
   componente: string; // "Receta", "Relleno", "Cobertura"…
   tipo: 'base' | 'opcional';
-  material_id: number | null;
-  subreceta_id: number | null; // alternativa a material: usa otra receta
+  material_id: string | null;
+  subreceta_id: string | null; // alternativa a material: usa otra receta
   cantidad: number; // en unidad base del material (g/ml/un) o nº de tandas si es sub-receta
   incluido_en_costo: number;
   nota: string | null;

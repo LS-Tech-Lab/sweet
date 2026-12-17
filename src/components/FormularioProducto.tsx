@@ -17,7 +17,7 @@ export function FormularioProducto({ inicial, onGuardar, onEliminar }: Props) {
   const [nombre, setNombre] = useState(inicial?.nombre ?? '');
   const [precio, setPrecio] = useState(inicial ? String(inicial.precio) : '');
   const [notas, setNotas] = useState(inicial?.notas ?? '');
-  const [recetaId, setRecetaId] = useState<number | null>(inicial?.receta_id ?? null);
+  const [recetaId, setRecetaId] = useState<string | null>(inicial?.receta_id ?? null);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [guardando, setGuardando] = useState(false);
 

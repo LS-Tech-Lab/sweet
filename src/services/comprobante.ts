@@ -78,7 +78,7 @@ function construirHtml(e: EncargoDetalle, pagos: Pago[]): string {
 }
 
 /** Genera el comprobante en PDF y abre el menú de compartir (WhatsApp, correo, etc.). */
-export async function compartirComprobante(encargoId: number): Promise<void> {
+export async function compartirComprobante(encargoId: string): Promise<void> {
   if (!(await Sharing.isAvailableAsync())) throw new Error('Este dispositivo no permite compartir archivos.');
   const e = await obtenerEncargo(encargoId);
   if (!e) throw new Error('Encargo no encontrado.');

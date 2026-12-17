@@ -9,8 +9,8 @@ import { Vacio } from './Vacio';
 
 interface Props {
   encargos: EncargoDetalle[]; // los que tienen saldo pendiente
-  valor: number | null;
-  onChange: (id: number) => void;
+  valor: string | null;
+  onChange: (id: string) => void;
   error?: string;
 }
 

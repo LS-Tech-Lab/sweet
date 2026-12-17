@@ -8,8 +8,8 @@ import { Boton } from './Boton';
 import { Vacio } from './Vacio';
 
 interface Props {
-  valor: number | null;
-  onChange: (id: number) => void;
+  valor: string | null;
+  onChange: (id: string) => void;
   error?: string;
 }
 

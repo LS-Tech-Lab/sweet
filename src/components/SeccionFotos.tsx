@@ -1,13 +1,14 @@
 import { Image, Alert, Modal, Pressable, SafeAreaView, ScrollView, Text, View } from 'react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { agregarFoto, eliminarFoto, uriFoto } from '../services/fotos';
+import { descargarFotosFaltantes } from '../services/fotosNube';
 import { colores, radio } from '../theme';
 import { Foto } from '../types';
 import { Boton } from './Boton';
 import { Tarjeta } from './Tarjeta';
 
 interface Props {
-  encargoId: number;
+  encargoId: string;
   fotos: Foto[];
   onCambio: () => void;
 }
@@ -15,6 +16,12 @@ interface Props {
 export function SeccionFotos({ encargoId, fotos, onCambio }: Props) {
   const [ver, setVer] = useState<Foto | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [version, setVersion] = useState(0);
+
+  // Fotos tomadas en otro dispositivo: se descargan de la nube la primera vez que se abre el encargo.
+  useEffect(() => {
+    descargarFotosFaltantes(fotos).then((n) => n > 0 && setVersion((v) => v + 1)).catch(() => {});
+  }, [fotos]);
 
   const agregar = async (origen: 'camara' | 'galeria') => {
     setOcupado(true);
@@ -59,7 +66,7 @@ export function SeccionFotos({ encargoId, fotos, onCambio }: Props) {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 4 }}>
           {fotos.map((f) => (
             <Pressable key={f.id} onPress={() => setVer(f)}>
-              <Image source={{ uri: uriFoto(f.archivo) }} style={{ width: 92, height: 92, borderRadius: radio.m, backgroundColor: colores.primarioSuave }} />
+              <Image key={`${f.id}-${version}`} source={{ uri: uriFoto(f.archivo) }} style={{ width: 92, height: 92, borderRadius: radio.m, backgroundColor: colores.primarioSuave }} />
             </Pressable>
           ))}
         </ScrollView>
