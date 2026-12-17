@@ -22,8 +22,8 @@ interface Linea {
   clave: string;
   componente: string;
   tipo: 'base' | 'opcional';
-  material_id: number | null;
-  subreceta_id: number | null;
+  material_id: string | null;
+  subreceta_id: string | null;
   nombre: string;
   unidad_base: UnidadBase | null;
   cantidad: number; // en unidad base (o nº de tandas si es sub-receta)
@@ -50,7 +50,7 @@ const ET_UNIDAD: Record<UnidadBase, UnidadMedida> = { g: 'g', ml: 'ml', un: 'uni
 function Editor({ receta, lineas: lineasIniciales, categorias, materiales, recetas, costeo }: Cargado) {
   const router = useRouter();
   const [nombre, setNombre] = useState(receta?.nombre ?? '');
-  const [categoriaId, setCategoriaId] = useState<number | null>(receta?.categoria_id ?? null);
+  const [categoriaId, setCategoriaId] = useState<string | null>(receta?.categoria_id ?? null);
   const [presentacion, setPresentacion] = useState(receta?.presentacion ?? '');
   const [rendimiento, setRendimiento] = useState(receta?.rendimiento_und ? String(receta.rendimiento_und) : '');
   const [manoObra, setManoObra] = useState(receta ? pct(receta.pct_mano_obra) : '100');
@@ -316,9 +316,9 @@ export default function PantallaReceta() {
   const { datos, cargando } = useCargar<Cargado | null>(
     async () => {
       const [categorias, materiales, recetas, costeo] = await Promise.all([listarCategorias('receta'), listarMateriales(), listarRecetas(), costearTodas()]);
-      const receta = id ? await obtenerReceta(Number(id)) : null;
+      const receta = id ? await obtenerReceta(id) : null;
       const lineas: Linea[] = id
-        ? (await listarLineas(Number(id))).map((l) => ({ clave: `l${l.id}`, componente: l.componente, tipo: l.tipo, material_id: l.material_id, subreceta_id: l.subreceta_id, nombre: l.material_nombre ?? l.subreceta_nombre ?? '(eliminado)', unidad_base: l.unidad_base, cantidad: l.cantidad, incluido: !!l.incluido_en_costo, nota: l.nota }))
+        ? (await listarLineas(id)).map((l) => ({ clave: `l${l.id}`, componente: l.componente, tipo: l.tipo, material_id: l.material_id, subreceta_id: l.subreceta_id, nombre: l.material_nombre ?? l.subreceta_nombre ?? '(eliminado)', unidad_base: l.unidad_base, cantidad: l.cantidad, incluido: !!l.incluido_en_costo, nota: l.nota }))
         : [];
       return { receta, lineas, categorias, materiales, recetas, costeo };
     },

@@ -44,7 +44,7 @@ function estadoRecordatorio(r: Recordatorio): { texto: string; color: string } {
 
 export default function DetalleEncargo() {
   const router = useRouter();
-  const id = Number(useLocalSearchParams<{ id: string }>().id);
+  const id = useLocalSearchParams<{ id: string }>().id;
   const { datos, cargando, recargar } = useCargar<{ e: EncargoDetalle | null; pagos: Pago[]; recs: Recordatorio[]; fotos: Foto[] }>(
     async () => ({
       e: await obtenerEncargo(id),

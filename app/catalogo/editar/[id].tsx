@@ -7,7 +7,7 @@ import { Producto } from '../../../src/types';
 
 export default function EditarProducto() {
   const router = useRouter();
-  const id = Number(useLocalSearchParams<{ id: string }>().id);
+  const id = useLocalSearchParams<{ id: string }>().id;
   const { datos, cargando } = useCargar<Producto | null>(() => obtenerProducto(id), null, [id]);
 
   if (cargando) return null;

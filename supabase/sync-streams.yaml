@@ -1,0 +1,24 @@
+# PowerSync → Sync Streams. Pégalo en el panel de PowerSync (Sync Streams) y despliega.
+# GENERADO con: npx tsx scripts/generar-supabase.ts
+config:
+  edition: 3
+streams:
+  datos_del_negocio:
+    auto_subscribe: true
+    queries:
+      - SELECT * FROM categorias WHERE negocio_id = auth.user_id()
+      - SELECT * FROM proveedores WHERE negocio_id = auth.user_id()
+      - SELECT * FROM clientes WHERE negocio_id = auth.user_id()
+      - SELECT * FROM materiales WHERE negocio_id = auth.user_id()
+      - SELECT * FROM material_presentaciones WHERE negocio_id = auth.user_id()
+      - SELECT * FROM material_alias WHERE negocio_id = auth.user_id()
+      - SELECT * FROM material_equivalencias WHERE negocio_id = auth.user_id()
+      - SELECT * FROM recetas WHERE negocio_id = auth.user_id()
+      - SELECT * FROM receta_lineas WHERE negocio_id = auth.user_id()
+      - SELECT * FROM productos WHERE negocio_id = auth.user_id()
+      - SELECT * FROM encargos WHERE negocio_id = auth.user_id()
+      - SELECT * FROM pagos WHERE negocio_id = auth.user_id()
+      - SELECT * FROM compras WHERE negocio_id = auth.user_id()
+      - SELECT * FROM compra_lineas WHERE negocio_id = auth.user_id()
+      - SELECT * FROM gastos WHERE negocio_id = auth.user_id()
+      - SELECT * FROM fotos WHERE negocio_id = auth.user_id()

@@ -9,7 +9,7 @@ import { EncargoDetalle } from '../../src/types';
 export default function NuevoEncargo() {
   const router = useRouter();
   const { clienteId, duplicarDe } = useLocalSearchParams<{ clienteId?: string; duplicarDe?: string }>();
-  const origen = duplicarDe ? Number(duplicarDe) : null;
+  const origen = duplicarDe ? duplicarDe : null;
   const { datos: plantilla, cargando } = useCargar<EncargoDetalle | null>(
     async () => (origen ? obtenerEncargo(origen) : null),
     null,
@@ -21,7 +21,7 @@ export default function NuevoEncargo() {
   return (
     <FormularioEncargo
       plantilla={plantilla ?? undefined}
-      clienteIdInicial={clienteId ? Number(clienteId) : undefined}
+      clienteIdInicial={clienteId ? clienteId : undefined}
       onGuardar={async (d, abono) => {
         const id = await crearEncargo(d, abono);
         const { avisos } = await sincronizarRecordatorios(id);

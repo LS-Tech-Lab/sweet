@@ -23,7 +23,7 @@ interface Cargado {
 }
 interface Fila {
   clave: string;
-  id?: number;
+  id?: string;
   descripcion: string;
   cantidad: string;
   precio: string;
@@ -39,7 +39,7 @@ function Formulario({ material, presentaciones, costoBase, categorias: categoria
   const router = useRouter();
   const [nombre, setNombre] = useState(material?.nombre ?? '');
   const [categorias, setCategorias] = useState(categoriasIniciales);
-  const [categoriaId, setCategoriaId] = useState<number | null>(material?.categoria_id ?? null);
+  const [categoriaId, setCategoriaId] = useState<string | null>(material?.categoria_id ?? null);
   const [nuevaCat, setNuevaCat] = useState<string | null>(null);
   const [unidad, setUnidad] = useState<UnidadBase>(material?.unidad_base ?? 'g');
   const [politica, setPolitica] = useState<PoliticaCosto>(material?.politica_costo ?? 'ultimo');
@@ -181,7 +181,7 @@ export default function PantallaMaterial() {
   const { datos, cargando } = useCargar<Cargado | null>(
     async () => {
       const categorias = await listarCategorias('material');
-      const m = id ? await obtenerMaterial(Number(id)) : null;
+      const m = id ? await obtenerMaterial(id) : null;
       return { material: m?.material ?? null, presentaciones: m?.presentaciones ?? [], costoBase: m?.costoBase ?? null, categorias };
     },
     null,

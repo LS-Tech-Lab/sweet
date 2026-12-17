@@ -4,6 +4,11 @@ App móvil personal para el emprendimiento de repostería: encargos con recordat
 Expo (managed) + React Native + TypeScript · Expo Router · expo-sqlite · expo-notifications · date-fns.
 Sin backend, sin login, sin nube. Todo vive en el teléfono.
 
+## Sincronización entre dispositivos
+La app funciona sin internet y sin cuenta. Opcionalmente puedes sincronizar 2 o más teléfonos con **una sola cuenta compartida** (Supabase + PowerSync). Guía completa: **[docs/NUBE.md](docs/NUBE.md)**. Resumen: ejecutas `supabase/schema.sql` en Supabase, creas la instancia de PowerSync con `supabase/sync-streams.yaml`, y en Ajustes → Sincronización pegas las 3 direcciones e inicias sesión.
+
+**Primer arranque de la versión con sincronización:** los datos de la base anterior se pasan solos al formato nuevo (IDs UUID); la base anterior queda intacta como copia de seguridad. Exporta un respaldo antes de actualizar.
+
 ## Instalar y compilar el APK
 
 ```bash
@@ -38,7 +43,8 @@ Si `npm install` falla con `ERESOLVE`, el repo ya incluye `.npmrc` con `legacy-p
   - **Compra por materiales** (Caja → + Compra → "Por materiales"): registra proveedor, artículos, presentación, cantidad y precio. Actualiza el costo de las recetas automáticamente y cuenta en Caja como cualquier compra.
   - Los ingredientes y recetas del costeo anterior se migraron solos al modelo nuevo.
 - **Moneda**: la tasa en Bs se actualiza sola desde [DolarApi](https://ve.dolarapi.com) (BCV o paralelo, a elección) al abrir la app y al volver a ella si la última consulta tiene más de 6 h. Sin internet o si la API falla, se usa la última tasa guardada. También hay modo manual (Ajustes → Moneda). Se muestra "≈ Bs …" junto a totales, saldos, comprobante y mensajes.
-- **Respaldo**: exportar/importar JSON (esquema 4: incluye materiales, presentaciones, recetas, compras con líneas, categorías y proveedores; los respaldos de versiones anteriores se pueden importar y se convierten) + aviso semanal opcional (domingos 6 p. m.).
+- **Sincronización**: varios teléfonos con la misma cuenta; cada uno programa sus recordatorios; las fotos viajan por la nube; ícono de estado en el encabezado.
+- **Respaldo**: exportar/importar JSON (esquema 5, ids UUID: incluye materiales, presentaciones, recetas, compras con líneas, categorías y proveedores; los respaldos de versiones anteriores —con ids numéricos— se pueden importar y se convierten) + aviso semanal opcional (domingos 6 p. m.).
 
 ## Recordatorios automáticos
 | Tipo | Cuándo |
@@ -66,15 +72,16 @@ npm test      # requiere Node 22.13 o superior (usa node:sqlite)
 ```
 - `tests/costeo.golden.test.ts`: el motor de costos debe dar los mismos resultados que las columnas calculadas de tu Excel *Recetas_y_Costos_v2* (55 recetas: materiales, mano de obra, indirectos, total, precio sugerido, costo por unidad, líneas sin precio y estado). El archivo `tests/fixture-recetas.json` contiene datos de tu negocio: mantén el repositorio privado.
 - `tests/costeo.unit.test.ts`: sub-recetas, ciclos, líneas excluidas y políticas de costo.
-- `tests/respaldo.test.ts`: migraciones y respaldo contra una base SQLite real (ida y vuelta, conversión de respaldos v1/v3, archivos inválidos y reversión si falla a mitad de camino).
+- `tests/respaldo.test.ts`: migración de la base anterior a UUID, respaldo (ida y vuelta, conversión de respaldos v1/v3/v4, archivos inválidos y reversión si falla a mitad de camino) contra una base que imita PowerSync.
+- `tests/supabase/`: pruebas SQL del esquema de la nube en un Postgres (aislamiento por usuario, restricciones, cascadas, fotos). Ver docs/NUBE.md.
 
-## Modelo de datos (esquema 4)
-`categorias` · `proveedores` · `materiales` → `material_presentaciones`, `material_alias`, `material_equivalencias` · `compras` → `compra_lineas` · `recetas` → `receta_lineas` (material **o** sub-receta) · `productos` (→ receta) · `clientes`, `encargos`, `pagos`, `gastos`, `recordatorios`, `fotos`, `ajustes`.
+## Modelo de datos
+IDs de texto (UUID) en todas las tablas. `categorias` · `proveedores` · `materiales` → `material_presentaciones`, `material_alias`, `material_equivalencias` · `compras` → `compra_lineas` · `recetas` → `receta_lineas` (material **o** sub-receta) · `productos` (→ receta) · `clientes`, `encargos`, `pagos`, `gastos`, `recordatorios`, `fotos`, `ajustes`.
 Las tablas `ingredientes` y `receta_items` del costeo anterior quedan como legado sin uso. `material_alias` y `material_equivalencias` ya existen para las próximas fases (lectura de facturas y recetas por foto).
 
 ## Hoja de ruta
 1. ✅ Modelo unificado de materiales, compras y recetas (sin nube).
-2. Sincronización entre dispositivos (Supabase + PowerSync, **una sola cuenta** compartida; los IDs pasan a UUID en esa fase usando el respaldo JSON).
+2. ✅ Sincronización entre dispositivos (Supabase + PowerSync, **una sola cuenta** compartida, IDs UUID). Pendiente: probarla con tus dos teléfonos reales.
 3. Foto de factura → compra con materiales (con revisión antes de guardar).
 4. Foto de receta → receta costeada.
 5. Asistente para vincular tus artículos con ingredientes e importar tus Excel; margen por producto.

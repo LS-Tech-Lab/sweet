@@ -9,7 +9,7 @@ import { ESTADOS_FINALES, EncargoDetalle } from '../../../src/types';
 
 export default function EditarEncargo() {
   const router = useRouter();
-  const id = Number(useLocalSearchParams<{ id: string }>().id);
+  const id = useLocalSearchParams<{ id: string }>().id;
   const { datos, cargando } = useCargar<EncargoDetalle | null>(() => obtenerEncargo(id), null, [id]);
 
   if (cargando) return null;

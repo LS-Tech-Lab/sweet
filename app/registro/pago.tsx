@@ -19,7 +19,7 @@ export default function RegistrarPago() {
   const router = useRouter();
   const { encargoId } = useLocalSearchParams<{ encargoId?: string }>();
   const { datos: encargos, cargando } = useCargar(listarSaldosPendientes, []);
-  const [sel, setSel] = useState<number | null>(null);
+  const [sel, setSel] = useState<string | null>(null);
   const [monto, setMonto] = useState('');
   const [fecha, setFecha] = useState(hoyISO());
   const [errores, setErrores] = useState<Record<string, string>>({});
@@ -27,7 +27,7 @@ export default function RegistrarPago() {
 
   const encargo = encargos.find((e) => e.id === sel);
 
-  const elegir = (id: number) => {
+  const elegir = (id: string) => {
     setSel(id);
     const e = encargos.find((x) => x.id === id);
     if (e) setMonto(e.saldo.toFixed(2));
@@ -36,7 +36,7 @@ export default function RegistrarPago() {
   // Preselección cuando se llega desde el detalle de un encargo.
   useEffect(() => {
     if (sel !== null || !encargoId) return;
-    const id = Number(encargoId);
+    const id = encargoId;
     const e = encargos.find((x) => x.id === id);
     if (e) {
       setSel(id);
@@ -76,7 +76,7 @@ export default function RegistrarPago() {
 
   return (
     <Pantalla>
-      {!!encargoId && !encargo && !encargos.some((x) => x.id === Number(encargoId)) && (
+      {!!encargoId && !encargo && !encargos.some((x) => x.id === encargoId) && (
         <Text style={{ color: colores.suave }}>Este encargo no tiene saldo pendiente.</Text>
       )}
       <SelectorEncargo encargos={encargos} valor={sel} onChange={elegir} error={errores.encargo} />

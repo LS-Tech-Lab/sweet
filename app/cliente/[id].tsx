@@ -14,7 +14,7 @@ import { Cliente, EncargoDetalle } from '../../src/types';
 
 export default function DetalleCliente() {
   const router = useRouter();
-  const id = Number(useLocalSearchParams<{ id: string }>().id);
+  const id = useLocalSearchParams<{ id: string }>().id;
   const { datos, cargando } = useCargar<{ cliente: Cliente | null; encargos: EncargoDetalle[] }>(
     async () => ({ cliente: await obtenerCliente(id), encargos: await listarEncargosDeCliente(id) }),
     { cliente: null, encargos: [] },

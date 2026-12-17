@@ -10,10 +10,10 @@ import { Chip } from '../../src/components/Chip';
 import { Pantalla } from '../../src/components/Pantalla';
 import { Seccion } from '../../src/components/Seccion';
 import { Tarjeta } from '../../src/components/Tarjeta';
-import { VERSION_ESQUEMA } from '../../src/db/migrations';
 import { obtenerAjuste } from '../../src/db/repos/ajustes';
 import { useCargar } from '../../src/hooks/useCargar';
 import { pedirPermisos, permisosConcedidos, programarNotificacion } from '../../src/services/notificaciones';
+import { VERSION_RESPALDO } from '../../src/services/respaldoNucleo';
 import { aplicarRespaldo, exportarRespaldo, leerRespaldoDeArchivo, resumenRespaldo } from '../../src/services/respaldo';
 import {
   activarRecordatorioRespaldo,
@@ -165,6 +165,7 @@ export default function Ajustes() {
   return (
     <Pantalla>
       <Seccion titulo="Negocio">
+        <Boton titulo="Sincronización entre dispositivos" onPress={() => router.push('/sync')} />
         <Boton titulo="Catálogo de productos" variante="secundario" onPress={() => router.push('/catalogo')} />
         <Boton titulo="Materiales y recetas" variante="secundario" onPress={() => router.push('/costeo')} />
       </Seccion>
@@ -251,7 +252,7 @@ export default function Ajustes() {
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text style={{ color: colores.suave }}>Versión del esquema de datos</Text>
-            <Text style={{ color: colores.texto, fontWeight: '600' }}>{VERSION_ESQUEMA}</Text>
+            <Text style={{ color: colores.texto, fontWeight: '600' }}>{VERSION_RESPALDO}</Text>
           </View>
         </Tarjeta>
       </Seccion>

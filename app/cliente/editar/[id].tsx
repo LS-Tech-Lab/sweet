@@ -7,7 +7,7 @@ import { Cliente } from '../../../src/types';
 
 export default function EditarCliente() {
   const router = useRouter();
-  const id = Number(useLocalSearchParams<{ id: string }>().id);
+  const id = useLocalSearchParams<{ id: string }>().id;
   const { datos, cargando } = useCargar<Cliente | null>(() => obtenerCliente(id), null, [id]);
 
   if (cargando) return null;

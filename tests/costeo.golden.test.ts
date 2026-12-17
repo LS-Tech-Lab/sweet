@@ -6,10 +6,7 @@ const fx = JSON.parse(readFileSync(new URL('./fixture-recetas.json', import.meta
 const costo = new Map<string, number | null>();
 for (const i of fx.ingredientes) costo.set(i.id, i.precio != null && i.cantidad > 0 ? i.precio / i.cantidad : null);
 
-// Ids de texto del Excel -> números (el motor usa ids numéricos)
-const idIng = new Map<string, number>(fx.ingredientes.map((i: any, k: number) => [i.id, k + 1]));
-const costoNum = new Map<number, number | null>();
-for (const [k, v] of costo) costoNum.set(idIng.get(k)!, v);
+const costoNum = costo;
 const ctx: Contexto = { costoMaterial: (id) => costoNum.get(id) ?? null, receta: () => undefined };
 
 let fallos = 0;
@@ -17,7 +14,7 @@ const cerca = (a: number | null, b: number | null) => (a === null || b === null 
 for (const r of fx.recetas) {
   const lineas: LineaCalc[] = fx.lineas
     .filter((l: any) => l.receta === r.id)
-    .map((l: any) => ({ material_id: idIng.get(l.ing)!, subreceta_id: null, cantidad: l.cantidad, incluido_en_costo: l.incluido }));
+    .map((l: any) => ({ material_id: l.ing as string, subreceta_id: null, cantidad: l.cantidad, incluido_en_costo: l.incluido }));
   const p: ParamsReceta = { pct_mano_obra: r.mo, pct_gas: r.gas, pct_mantenimiento: r.mant, factor_precio: r.factor, rendimiento_und: r.rend, precio_venta: null };
   const out = calcularReceta(p, lineas, ctx);
   const e = r.esp;

@@ -1,11 +1,14 @@
+import 'react-native-url-polyfill/auto';
 import * as Notifications from 'expo-notifications';
 import { Stack, useRouter, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Text, View } from 'react-native';
-import { getDb } from '../src/db/database';
+import { getDb, huboMigracion } from '../src/db/database';
 import { configurarNotificaciones, pedirPermisos } from '../src/services/notificaciones';
+import { reconciliarRecordatorios } from '../src/services/recordatoriosEncargo';
 import { inicializarRecordatorioRespaldo } from '../src/services/respaldoRecordatorio';
+import { iniciarNube } from '../src/services/nube';
 import { actualizarTasaAuto, cargarTasa } from '../src/services/tasa';
 import { colores } from '../src/theme';
 
@@ -30,8 +33,13 @@ export default function RootLayout() {
   useEffect(() => {
     getDb()
       .then(async () => {
+        // Tras migrar desde la base anterior, las notificaciones viejas apuntan a ids que ya no existen: se cancelan
+        // y se reprograman con los ids nuevos.
+        if (huboMigracion()) await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
         await cargarTasa().catch(() => {});
         setListo(true);
+        reconciliarRecordatorios().catch(() => {});
+        iniciarNube().catch(() => {}); // sincronización (si hay cuenta configurada)
       })
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
     // Notificaciones: canal Android + permiso + aviso semanal de respaldo. Si falla, la app sigue funcionando.
@@ -51,7 +59,10 @@ export default function RootLayout() {
     if (!listo) return;
     actualizarTasaAuto().catch(() => {});
     const sub = AppState.addEventListener('change', (estado) => {
-      if (estado === 'active') actualizarTasaAuto().catch(() => {});
+      if (estado === 'active') {
+        actualizarTasaAuto().catch(() => {});
+        reconciliarRecordatorios().catch(() => {});
+      }
     });
     return () => sub.remove();
   }, [listo]);
@@ -61,7 +72,7 @@ export default function RootLayout() {
     if (!listo || !respuesta) return;
     if (respuesta.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
     const data = respuesta.notification.request.content.data;
-    if (typeof data?.encargoId === 'number') router.push(`/encargo/${data.encargoId}`);
+    if (typeof data?.encargoId === 'string') router.push(`/encargo/${data.encargoId}`);
     else if (data?.ir === 'ajustes') router.push('/ajustes');
   }, [listo, respuesta, router]);
 
@@ -106,6 +117,7 @@ export default function RootLayout() {
         <Stack.Screen name="costeo/material" options={{ title: 'Material' }} />
         <Stack.Screen name="costeo/receta" options={{ title: 'Receta' }} />
         <Stack.Screen name="resumen" options={{ title: 'Resumen mensual' }} />
+        <Stack.Screen name="sync" options={{ title: 'Sincronización' }} />
         <Stack.Screen name="registro/pago" options={{ title: 'Registrar pago' }} />
         <Stack.Screen name="registro/compra" options={{ title: 'Nueva compra' }} />
         <Stack.Screen name="registro/compra-detallada" options={{ title: 'Compra por materiales' }} />

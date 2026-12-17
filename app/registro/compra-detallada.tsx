@@ -23,7 +23,7 @@ interface LineaUI extends LineaCompraInput {
 }
 interface Borrador {
   material: MaterialLista | null; // null = línea libre
-  presentacionId: number | null;
+  presentacionId: string | null;
   descripcion: string;
   cantidad: string;
   precio: string; // $ por presentación (o importe total si es línea libre)
