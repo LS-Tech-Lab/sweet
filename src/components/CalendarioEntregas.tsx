@@ -3,7 +3,8 @@ import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameMont
 import { es } from 'date-fns/locale';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from './Texto';
 import { listarEncargosDelMes } from '../db/repos/encargos';
 import { useCargar } from '../hooks/useCargar';
 import { colores } from '../theme';
@@ -32,7 +33,7 @@ export function CalendarioEntregas() {
   const hoy = hoyISO();
 
   return (
-    <Pantalla>
+    <Pantalla fondo={colores.fondo}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Pressable onPress={() => setMes(addMonths(mes, -1))} hitSlop={12}>
           <Ionicons name="chevron-back" size={24} color={colores.marron} />
@@ -43,7 +44,7 @@ export function CalendarioEntregas() {
         </Pressable>
       </View>
 
-      <View style={{ backgroundColor: colores.tarjeta, borderRadius: 20, borderWidth: 1, borderColor: colores.borde, padding: 10 }}>
+      <View style={{ backgroundColor: colores.tarjeta, borderRadius: 12, borderWidth: 1, borderColor: colores.borde, padding: 10 }}>
         <View style={{ flexDirection: 'row' }}>
           {DIAS.map((d, i) => (
             <Text key={i} style={{ flex: 1, textAlign: 'center', color: colores.suave, fontSize: 12, fontWeight: '700', paddingBottom: 6 }}>

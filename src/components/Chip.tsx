@@ -1,5 +1,6 @@
-import { Pressable, Text } from 'react-native';
+import { Pressable } from 'react-native';
 import { colores, radio } from '../theme';
+import { Text } from './Texto';
 
 interface Props {
   etiqueta: string;
@@ -12,15 +13,15 @@ export function Chip({ etiqueta, activo, onPress }: Props) {
     <Pressable
       onPress={onPress}
       style={{
-        paddingHorizontal: 16,
-        paddingVertical: 9,
+        paddingHorizontal: 14,
+        paddingVertical: 8,
         borderRadius: radio.pill,
-        borderWidth: 1,
-        borderColor: activo ? colores.primario : colores.borde,
-        backgroundColor: activo ? colores.primario : colores.tarjeta,
+        borderWidth: 1.5,
+        borderColor: activo ? colores.primario : colores.bordeFuerte,
+        backgroundColor: activo ? colores.primarioSuave : colores.fondo,
       }}
     >
-      <Text style={{ color: activo ? colores.primarioTexto : colores.texto, fontSize: 14, fontWeight: '600' }}>{etiqueta}</Text>
+      <Text style={{ color: activo ? colores.primarioOscuro : colores.texto, fontSize: 14, fontWeight: '600' }}>{etiqueta}</Text>
     </Pressable>
   );
 }

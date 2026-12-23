@@ -1,4 +1,5 @@
-import { Image, Alert, Modal, Pressable, SafeAreaView, ScrollView, Text, View } from 'react-native';
+import { Image, Alert, Modal, Pressable, SafeAreaView, ScrollView, View } from 'react-native';
+import { Text } from './Texto';
 import { useEffect, useState } from 'react';
 import { agregarFoto, eliminarFoto, uriFoto } from '../services/fotos';
 import { descargarFotosFaltantes } from '../services/fotosNube';

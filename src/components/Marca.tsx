@@ -1,14 +1,11 @@
-import { Image, Text, View } from 'react-native';
 import { colores } from '../theme';
+import { Text } from './Texto';
 
-/** Logotipo para el encabezado: cupcake + "Sweet Mila's" con los colores de la marca. */
+/** Nombre del negocio para el encabezado, con los colores del logo. */
 export function Marca() {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Image source={require('../../assets/cupcake.png')} style={{ width: 34, height: 34 }} resizeMode="contain" />
-      <Text style={{ fontSize: 22, fontWeight: '800', color: colores.primario }}>
-        Sweet <Text style={{ color: colores.marron }}>Mila's</Text>
-      </Text>
-    </View>
+    <Text style={{ fontSize: 21, fontWeight: '800', color: colores.primario }}>
+      Sweet <Text style={{ color: colores.marron }}>Mila's</Text>
+    </Text>
   );
 }

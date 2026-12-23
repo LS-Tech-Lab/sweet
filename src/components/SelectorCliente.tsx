@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { FlatList, Modal, Pressable, SafeAreaView, Text, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, SafeAreaView, TextInput, View } from 'react-native';
+import { FUENTE, Text } from './Texto';
 import { listarClientes } from '../db/repos/clientes';
 import { colores } from '../theme';
 import { ClienteResumen } from '../types';
@@ -53,7 +54,7 @@ export function SelectorCliente({ valor, onChange, error }: Props) {
             onChangeText={setBusqueda}
             placeholder="Buscar cliente"
             placeholderTextColor={colores.suave}
-            style={{
+            style={{ fontFamily: FUENTE.media,
               backgroundColor: colores.tarjeta,
               borderWidth: 1,
               borderColor: colores.borde,

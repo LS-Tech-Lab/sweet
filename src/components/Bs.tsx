@@ -1,4 +1,5 @@
-import { StyleProp, Text, TextStyle } from 'react-native';
+import { StyleProp, TextStyle } from 'react-native';
+import { Text } from './Texto';
 import { colores } from '../theme';
 import { bolivares, useTasa } from '../utils/moneda';
 

@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Modal, Pressable, SafeAreaView, Text, View } from 'react-native';
+import { FlatList, Modal, Pressable, SafeAreaView, View } from 'react-native';
+import { Text } from './Texto';
 import { listarProductos } from '../db/repos/productos';
 import { colores } from '../theme';
 import { Producto } from '../types';

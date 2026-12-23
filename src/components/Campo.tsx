@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { StyleSheet, TextInput, TextInputProps, View } from 'react-native';
 import { colores, radio } from '../theme';
+import { FUENTE, Text } from './Texto';
 
 interface Props extends TextInputProps {
   etiqueta: string;
@@ -10,10 +11,10 @@ interface Props extends TextInputProps {
 export function Campo({ etiqueta, error, style, onFocus, onBlur, ...resto }: Props) {
   const [foco, setFoco] = useState(false);
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: 5 }}>
       <Text style={estilos.etiqueta}>{etiqueta}</Text>
       <TextInput
-        placeholderTextColor="#B8A89E"
+        placeholderTextColor="#A8978F"
         onFocus={(e) => {
           setFoco(true);
           onFocus?.(e);
@@ -24,8 +25,8 @@ export function Campo({ etiqueta, error, style, onFocus, onBlur, ...resto }: Pro
         }}
         style={[
           estilos.input,
-          foco && { borderColor: colores.primario },
-          !!error && { borderColor: colores.peligro },
+          foco && { borderColor: colores.primario, borderWidth: 1.5 },
+          !!error && { borderColor: colores.peligro, borderWidth: 1.5 },
           resto.multiline && { minHeight: 90, textAlignVertical: 'top' },
           style,
         ]}
@@ -43,13 +44,14 @@ export function EtiquetaError({ texto }: { texto?: string }) {
 const estilos = StyleSheet.create({
   etiqueta: { fontSize: 13, color: colores.suave, fontWeight: '600' },
   input: {
-    backgroundColor: colores.tarjeta,
-    borderWidth: 1.5,
-    borderColor: colores.borde,
+    backgroundColor: colores.fondo,
+    borderWidth: 1,
+    borderColor: colores.bordeFuerte,
     borderRadius: radio.m,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
     fontSize: 16,
+    fontFamily: FUENTE.media,
     color: colores.texto,
   },
   error: { color: colores.peligro, fontSize: 12 },

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert } from 'react-native';
+import { Text } from './Texto';
 import { colores } from '../theme';
 import { DatosEncargo, EncargoDetalle, Estado } from '../types';
 import { aFecha, aHora, fechaPorDefecto } from '../utils/fechas';

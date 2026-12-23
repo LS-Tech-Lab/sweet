@@ -1,5 +1,6 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import { colores, radio } from '../theme';
+import { Text } from './Texto';
 
 interface Props {
   titulo: string;
@@ -10,25 +11,31 @@ interface Props {
   compacto?: boolean;
 }
 
+/** Primario = relleno rosa (la acción principal). Secundario = contorno neutro. Peligro = contorno rojo. */
 export function Boton({ titulo, onPress, variante = 'primario', deshabilitado, cargando, compacto }: Props) {
   const primario = variante === 'primario';
   const peligro = variante === 'peligro';
-  const fondo = primario ? colores.primario : peligro ? colores.peligroSuave : colores.primarioSuave;
-  const color = primario ? colores.primarioTexto : peligro ? colores.peligro : colores.primarioOscuro;
+  const color = primario ? colores.primarioTexto : peligro ? colores.peligro : colores.texto;
   return (
     <Pressable
       onPress={onPress}
       disabled={deshabilitado || cargando}
       style={({ pressed }) => [
         estilos.base,
-        { backgroundColor: fondo, minHeight: compacto ? 46 : 52, paddingHorizontal: compacto ? 8 : 18 },
-        (pressed || deshabilitado) && { opacity: 0.65 },
+        {
+          backgroundColor: primario ? colores.primario : colores.fondo,
+          borderColor: primario ? colores.primario : peligro ? '#E3B5B5' : colores.bordeFuerte,
+          minHeight: compacto ? 42 : 48,
+          paddingHorizontal: compacto ? 10 : 16,
+        },
+        pressed && { opacity: 0.75 },
+        deshabilitado && { opacity: 0.45 },
       ]}
     >
       {cargando ? (
         <ActivityIndicator color={color} />
       ) : (
-        <Text numberOfLines={1} adjustsFontSizeToFit style={[estilos.texto, { color, fontSize: compacto ? 15 : 16 }]}>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={{ color, fontSize: compacto ? 14 : 15, fontWeight: '700' }}>
           {titulo}
         </Text>
       )}
@@ -37,6 +44,5 @@ export function Boton({ titulo, onPress, variante = 'primario', deshabilitado, c
 }
 
 const estilos = StyleSheet.create({
-  base: { borderRadius: radio.m, alignItems: 'center', justifyContent: 'center' },
-  texto: { fontWeight: '700' },
+  base: { borderRadius: radio.m, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
 });

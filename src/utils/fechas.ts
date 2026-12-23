@@ -22,3 +22,15 @@ export const fechaPorDefecto = () => {
   d.setHours(12, 0, 0, 0);
   return d;
 };
+
+/** "Dom 20" */
+export const etiquetaDiaCorta = (fecha: string) => cap(format(parse(fecha, FF, new Date()), 'EEE d', { locale: es }));
+
+/** Título de grupo en listas: Hoy, Mañana, Ayer o "Dom 20 dic". */
+export function etiquetaGrupo(fecha: string): string {
+  const hoy = new Date();
+  if (fecha === aFecha(hoy)) return 'Hoy';
+  if (fecha === aFecha(addDays(hoy, 1))) return 'Mañana';
+  if (fecha === aFecha(addDays(hoy, -1))) return 'Ayer';
+  return cap(format(parse(fecha, FF, new Date()), 'EEE d MMM', { locale: es }));
+}

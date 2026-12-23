@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { FlatList, Modal, Pressable, SafeAreaView, Text, View } from 'react-native';
+import { FlatList, Modal, Pressable, SafeAreaView, View } from 'react-native';
+import { Text } from './Texto';
 import { colores } from '../theme';
 import { EncargoDetalle } from '../types';
 import { etiquetaFecha } from '../utils/fechas';

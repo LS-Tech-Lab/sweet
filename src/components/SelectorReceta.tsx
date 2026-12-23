@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { FlatList, Modal, Pressable, SafeAreaView, Text, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, SafeAreaView, TextInput, View } from 'react-native';
+import { FUENTE, Text } from './Texto';
 import { listarRecetas, RecetaLista } from '../db/repos/recetas';
 import { colores, radio } from '../theme';
 import { Boton } from './Boton';
@@ -33,7 +34,7 @@ export function SelectorReceta({ valor, onChange }: Props) {
       <Modal visible={abierto} animationType="slide" onRequestClose={() => setAbierto(false)}>
         <SafeAreaView style={{ flex: 1, backgroundColor: colores.fondo, padding: 20, gap: 12 }}>
           <Text style={{ fontSize: 22, fontWeight: '800', color: colores.texto }}>Receta del producto</Text>
-          <TextInput value={q} onChangeText={setQ} placeholder="Buscar" placeholderTextColor="#B8A89E" style={{ backgroundColor: colores.tarjeta, borderWidth: 1.5, borderColor: colores.borde, borderRadius: radio.m, paddingHorizontal: 14, paddingVertical: 11, fontSize: 16 }} />
+          <TextInput value={q} onChangeText={setQ} placeholder="Buscar" placeholderTextColor="#B8A89E" style={{ fontFamily: FUENTE.media, backgroundColor: colores.tarjeta, borderWidth: 1.5, borderColor: colores.borde, borderRadius: radio.m, paddingHorizontal: 14, paddingVertical: 11, fontSize: 16 }} />
           <FlatList
             data={lista}
             keyExtractor={(r) => String(r.id)}
