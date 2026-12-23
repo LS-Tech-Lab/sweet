@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, FlatList, Modal, Pressable, SafeAreaView, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Modal, Pressable, SafeAreaView, Switch, TextInput, View } from 'react-native';
+import { FUENTE, Text } from '../../src/components/Texto';
 import { Boton } from '../../src/components/Boton';
 import { Bs } from '../../src/components/Bs';
 import { Campo } from '../../src/components/Campo';
@@ -254,7 +255,7 @@ function Editor({ receta, lineas: lineasIniciales, categorias, materiales, recet
       <Modal visible={pick !== null && bor === null} animationType="slide" onRequestClose={() => setPick(null)}>
         <SafeAreaView style={{ flex: 1, backgroundColor: colores.fondo, padding: 20, gap: 12 }}>
           <Text style={{ fontSize: 22, fontWeight: '800', color: colores.texto }}>{pick === 'material' ? 'Elige un material' : 'Elige una sub-receta'}</Text>
-          <TextInput value={busca} onChangeText={setBusca} placeholder="Buscar" placeholderTextColor="#B8A89E" style={{ backgroundColor: colores.tarjeta, borderWidth: 1.5, borderColor: colores.borde, borderRadius: radio.m, paddingHorizontal: 14, paddingVertical: 11, fontSize: 16 }} />
+          <TextInput value={busca} onChangeText={setBusca} placeholder="Buscar" placeholderTextColor="#B8A89E" style={{ fontFamily: FUENTE.media, backgroundColor: colores.tarjeta, borderWidth: 1.5, borderColor: colores.borde, borderRadius: radio.m, paddingHorizontal: 14, paddingVertical: 11, fontSize: 16 }} />
           <FlatList
             data={filtrados as (MaterialLista | RecetaLista)[]}
             keyExtractor={(x) => String(x.id)}

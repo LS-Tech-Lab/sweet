@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
-import { Chip } from '../../src/components/Chip';
+import { FlatList, TextInput, View } from 'react-native';
+import { FUENTE, Text } from '../../src/components/Texto';
+import { BotonFlotante } from '../../src/components/BotonFlotante';
+import { Pestanas } from '../../src/components/Pestanas';
 import { Tarjeta } from '../../src/components/Tarjeta';
 import { Vacio } from '../../src/components/Vacio';
 import { MaterialLista, listarMateriales } from '../../src/db/repos/materiales';
@@ -36,14 +38,11 @@ export default function MaterialesYRecetas() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colores.fondo }}>
-      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingTop: 12 }}>
-        <Chip etiqueta={`Recetas (${datos.recetas.length})`} activo={vista === 'recetas'} onPress={() => setVista('recetas')} />
-        <Chip etiqueta={`Materiales (${datos.materiales.length})`} activo={vista === 'materiales'} onPress={() => setVista('materiales')} />
-      </View>
+      <Pestanas items={[{ valor: 'recetas', etiqueta: `Recetas (${datos.recetas.length})` }, { valor: 'materiales', etiqueta: `Materiales (${datos.materiales.length})` }]} valor={vista} onChange={(v) => setVista(v as 'recetas' | 'materiales')} />
       <View style={{ paddingHorizontal: 20, paddingVertical: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colores.tarjeta, borderWidth: 1.5, borderColor: colores.borde, borderRadius: radio.m, paddingHorizontal: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colores.fondoSuave, borderRadius: radio.m, paddingHorizontal: 12 }}>
           <Ionicons name="search-outline" size={18} color={colores.suave} />
-          <TextInput value={q} onChangeText={setQ} placeholder="Buscar" placeholderTextColor="#B8A89E" style={{ flex: 1, paddingVertical: 11, fontSize: 16, color: colores.texto }} />
+          <TextInput value={q} onChangeText={setQ} placeholder="Buscar" placeholderTextColor="#B8A89E" style={{ fontFamily: FUENTE.media, flex: 1, paddingVertical: 11, fontSize: 16, color: colores.texto }} />
         </View>
         {vista === 'materiales' && sinPrecio > 0 && (
           <Text style={{ color: colores.primarioOscuro, fontSize: 12, marginTop: 6 }}>{sinPrecio} material(es) sin precio: las recetas que los usan quedan incompletas.</Text>
@@ -101,16 +100,7 @@ export default function MaterialesYRecetas() {
         />
       )}
 
-      <Pressable
-        onPress={() => router.push(vista === 'recetas' ? '/costeo/receta' : '/costeo/material')}
-        style={({ pressed }) => ({
-          position: 'absolute', right: 20, bottom: 20, width: 60, height: 60, borderRadius: 30, backgroundColor: colores.primario,
-          alignItems: 'center', justifyContent: 'center', shadowColor: colores.primario, shadowOpacity: 0.35, shadowRadius: 12,
-          shadowOffset: { width: 0, height: 6 }, elevation: 6, transform: [{ scale: pressed ? 0.95 : 1 }],
-        })}
-      >
-        <Ionicons name="add" size={32} color={colores.primarioTexto} />
-      </Pressable>
+      <BotonFlotante etiqueta={vista === 'recetas' ? '+ Nueva receta' : '+ Nuevo material'} onPress={() => router.push(vista === 'recetas' ? '/costeo/receta' : '/costeo/material')} />
     </View>
   );
 }

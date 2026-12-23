@@ -87,6 +87,13 @@ Las tablas `ingredientes` y `receta_items` del costeo anterior quedan como legad
 5. Asistente para vincular tus artículos con ingredientes e importar tus Excel; margen por producto.
 6. Endurecimiento (límites, backups automáticos, pruebas de extremo a extremo).
 
+## Marca y diseño
+- Nombre visible: **Sweet Mila's** (`name` en `app.json`). `slug` y `android.package` NO se cambian para conservar el proyecto de EAS y poder actualizar la app instalada sin perder datos.
+- **Estilo "agenda de cocina"**: listas en filas con hora grande, barra de color por estado (rojo atrasado, rosa en preparación, verde listo, ámbar pendiente), resumen arriba en Hoy, líneas finas en vez de sombras y botón de acción principal en rosa. El rosa se reserva para acciones y selección.
+- Colores y medidas en `src/theme.ts` (rosa `#C9227A`, marrón `#5C3A21`). Letra **Figtree** (`@expo-google-fonts/figtree`), aplicada con `src/components/Texto.tsx`, que reemplaza al `Text` de React Native y elige el grosor según `fontWeight`.
+- Piezas reutilizables: `TarjetaEncargo` (fila de agenda), `GrupoTitulo`, `Pestanas`, `BotonFlotante`, `Boton`, `Campo`, `Chip`.
+- Íconos de la app generados desde el cupcake del logo (sin letras) en `assets/`.
+
 ## Estructura
 ```
 app/                 Pantallas (Expo Router): (tabs)/ hoy, encargos, clientes, caja, ajustes · encargo/ cliente/ catalogo/ costeo/ registro/ · resumen.tsx

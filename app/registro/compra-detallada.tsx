@@ -1,6 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, FlatList, Modal, Pressable, SafeAreaView, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Modal, Pressable, SafeAreaView, TextInput, View } from 'react-native';
+import { FUENTE, Text } from '../../src/components/Texto';
 import { Boton } from '../../src/components/Boton';
 import { Campo } from '../../src/components/Campo';
 import { Chip } from '../../src/components/Chip';
@@ -124,7 +125,7 @@ export default function CompraDetallada() {
           {!bor ? (
             <View style={{ flex: 1, padding: 20, gap: 12 }}>
               <Text style={{ fontSize: 22, fontWeight: '800', color: colores.texto }}>¿Qué compraste?</Text>
-              <TextInput value={q} onChangeText={setQ} placeholder="Buscar material" placeholderTextColor="#B8A89E" style={{ backgroundColor: colores.tarjeta, borderWidth: 1.5, borderColor: colores.borde, borderRadius: radio.m, paddingHorizontal: 14, paddingVertical: 11, fontSize: 16 }} />
+              <TextInput value={q} onChangeText={setQ} placeholder="Buscar material" placeholderTextColor="#B8A89E" style={{ fontFamily: FUENTE.media, backgroundColor: colores.tarjeta, borderWidth: 1.5, borderColor: colores.borde, borderRadius: radio.m, paddingHorizontal: 14, paddingVertical: 11, fontSize: 16 }} />
               <FlatList
                 data={lista}
                 keyExtractor={(m) => String(m.id)}

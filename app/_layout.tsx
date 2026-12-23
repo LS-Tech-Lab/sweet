@@ -1,15 +1,18 @@
 import 'react-native-url-polyfill/auto';
+import { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Figtree_800ExtraBold, useFonts } from '@expo-google-fonts/figtree';
 import * as Notifications from 'expo-notifications';
 import { Stack, useRouter, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, View } from 'react-native';
+import { Text } from '../src/components/Texto';
 import { getDb, huboMigracion } from '../src/db/database';
 import { configurarNotificaciones, pedirPermisos } from '../src/services/notificaciones';
 import { reconciliarRecordatorios } from '../src/services/recordatoriosEncargo';
 import { inicializarRecordatorioRespaldo } from '../src/services/respaldoRecordatorio';
 import { iniciarNube } from '../src/services/nube';
 import { actualizarTasaAuto, cargarTasa } from '../src/services/tasa';
+import { FUENTE } from '../src/components/Texto';
 import { colores } from '../src/theme';
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
@@ -29,6 +32,7 @@ export default function RootLayout() {
   const [listo, setListo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const respuesta = Notifications.useLastNotificationResponse();
+  const [fuentesListas, errorFuentes] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Figtree_800ExtraBold });
 
   useEffect(() => {
     getDb()
@@ -83,7 +87,7 @@ export default function RootLayout() {
       </View>
     );
   }
-  if (!listo) {
+  if (!listo || (!fuentesListas && !errorFuentes)) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colores.fondo }}>
         <ActivityIndicator color={colores.primario} />
@@ -98,7 +102,7 @@ export default function RootLayout() {
         screenOptions={{
           headerStyle: { backgroundColor: colores.fondo },
           headerTintColor: colores.marron,
-          headerTitleStyle: { fontWeight: '700', color: colores.texto },
+          headerTitleStyle: { fontFamily: FUENTE.negrita, fontSize: 18, color: colores.texto },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: colores.fondo },
         }}

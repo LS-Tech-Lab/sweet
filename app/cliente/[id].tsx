@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, Text } from 'react-native';
+import { Alert } from 'react-native';
+import { Text } from '../../src/components/Texto';
 import { Boton } from '../../src/components/Boton';
 import { Pantalla } from '../../src/components/Pantalla';
 import { Tarjeta } from '../../src/components/Tarjeta';

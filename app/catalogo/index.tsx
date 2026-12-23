@@ -1,6 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, View } from 'react-native';
+import { Text } from '../../src/components/Texto';
+import { BotonFlotante } from '../../src/components/BotonFlotante';
 import { Tarjeta } from '../../src/components/Tarjeta';
 import { Vacio } from '../../src/components/Vacio';
 import { listarProductos } from '../../src/db/repos/productos';
@@ -49,28 +50,7 @@ export default function Catalogo() {
           </Tarjeta>
         )}
       />
-      <Pressable
-        onPress={() => router.push('/catalogo/nuevo')}
-        style={({ pressed }) => ({
-          position: 'absolute',
-          right: 20,
-          bottom: 20,
-          width: 60,
-          height: 60,
-          borderRadius: 30,
-          backgroundColor: colores.primario,
-          alignItems: 'center',
-          justifyContent: 'center',
-          shadowColor: colores.primario,
-          shadowOpacity: 0.35,
-          shadowRadius: 12,
-          shadowOffset: { width: 0, height: 6 },
-          elevation: 6,
-          transform: [{ scale: pressed ? 0.95 : 1 }],
-        })}
-      >
-        <Ionicons name="add" size={32} color={colores.primarioTexto} />
-      </Pressable>
+      <BotonFlotante etiqueta="+ Nuevo producto" onPress={() => router.push('/catalogo/nuevo')} />
     </View>
   );
 }

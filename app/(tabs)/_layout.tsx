@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 import { ColorValue } from 'react-native';
 import { EstadoSync } from '../../src/components/EstadoSync';
 import { Marca } from '../../src/components/Marca';
+import { FUENTE } from '../../src/components/Texto';
 import { colores } from '../../src/theme';
 
 const icono =
@@ -18,10 +19,10 @@ export default function TabsLayout() {
         headerShadowVisible: false,
         headerTitleAlign: 'left',
         headerRight: () => <EstadoSync />,
-        headerTitleStyle: { fontWeight: '800', fontSize: 26, color: colores.texto },
+        headerTitleStyle: { fontFamily: FUENTE.extranegrita, fontSize: 24, color: colores.texto },
         tabBarActiveTintColor: colores.primario,
-        tabBarInactiveTintColor: '#A8968B',
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarInactiveTintColor: '#8C7B73',
+        tabBarLabelStyle: { fontFamily: FUENTE.seminegrita, fontSize: 11 },
         tabBarStyle: { backgroundColor: '#FFFFFF', borderTopColor: colores.borde },
       }}
     >

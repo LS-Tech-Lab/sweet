@@ -1,5 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
-import { Pressable, Text } from 'react-native';
+import { Pressable } from 'react-native';
+import { Text } from '../../src/components/Texto';
 import { FormularioEgreso } from '../../src/components/FormularioEgreso';
 import { insertarCompra } from '../../src/db/repos/compras';
 import { colores } from '../../src/theme';
