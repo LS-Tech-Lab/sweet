@@ -14,7 +14,7 @@ interface Props {
 export function Pestanas({ items, valor, onChange, derecha }: Props) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colores.borde }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 1 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 18 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 1 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
         {items.map((i) => {
           const activo = i.valor === valor;
           return (

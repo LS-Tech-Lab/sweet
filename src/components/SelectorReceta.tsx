@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { FlatList, Modal, Pressable, SafeAreaView, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { FUENTE, Text } from './Texto';
 import { listarRecetas, RecetaLista } from '../db/repos/recetas';
 import { colores, radio } from '../theme';

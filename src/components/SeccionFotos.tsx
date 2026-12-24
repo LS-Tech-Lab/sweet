@@ -1,4 +1,5 @@
-import { Image, Alert, Modal, Pressable, SafeAreaView, ScrollView, View } from 'react-native';
+import { Image, Alert, Modal, Pressable, ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from './Texto';
 import { useEffect, useState } from 'react';
 import { agregarFoto, eliminarFoto, uriFoto } from '../services/fotos';
