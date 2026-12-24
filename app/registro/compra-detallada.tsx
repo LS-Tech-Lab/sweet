@@ -1,6 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, FlatList, Modal, Pressable, SafeAreaView, TextInput, View } from 'react-native';
+import { Alert, FlatList, Modal, Pressable, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { FUENTE, Text } from '../../src/components/Texto';
 import { Boton } from '../../src/components/Boton';
 import { Campo } from '../../src/components/Campo';

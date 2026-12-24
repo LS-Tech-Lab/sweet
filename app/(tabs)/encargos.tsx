@@ -60,7 +60,7 @@ export default function Encargos() {
             onPress={() => setVista(vista === 'lista' ? 'calendario' : 'lista')}
             accessibilityLabel={vista === 'lista' ? 'Ver calendario' : 'Ver lista'}
             hitSlop={8}
-            style={{ paddingHorizontal: 16, paddingVertical: 10 }}
+            style={{ paddingHorizontal: 12, paddingVertical: 10 }}
           >
             <Ionicons name={vista === 'lista' ? 'calendar-outline' : 'list-outline'} size={24} color={colores.texto} />
           </Pressable>
@@ -78,7 +78,7 @@ export default function Encargos() {
             contentContainerStyle={{ paddingBottom: 100 }}
             ListEmptyComponent={cargando ? undefined : <Vacio icono="receipt-outline" texto="No hay encargos aquí. Toca «Nuevo encargo» para crear uno." />}
             renderSectionHeader={({ section }) => <GrupoTitulo titulo={section.titulo} cuenta={section.data.length} color={section.atrasado ? colores.peligro : colores.suave} />}
-            renderItem={({ item }) => <TarjetaEncargo encargo={item} onPress={() => router.push(`/encargo/${item.id}`)} />}
+            renderItem={({ item, section }) => <TarjetaEncargo encargo={item} mostrarDia={section.atrasado} onPress={() => router.push(`/encargo/${item.id}`)} />}
           />
           <BotonFlotante etiqueta="+ Nuevo encargo" onPress={() => router.push('/encargo/nuevo')} />
         </>

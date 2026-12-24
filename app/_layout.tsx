@@ -5,6 +5,7 @@ import { Stack, useRouter, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, View } from 'react-native';
+import { MargenInferior } from '../src/components/MargenInferior';
 import { Text } from '../src/components/Texto';
 import { getDb, huboMigracion } from '../src/db/database';
 import { configurarNotificaciones, pedirPermisos } from '../src/services/notificaciones';
@@ -99,6 +100,7 @@ export default function RootLayout() {
     <>
       <StatusBar style="dark" />
       <Stack
+        screenLayout={({ children, route }) => (route.name === '(tabs)' ? <>{children}</> : <MargenInferior>{children}</MargenInferior>)}
         screenOptions={{
           headerStyle: { backgroundColor: colores.fondo },
           headerTintColor: colores.marron,
