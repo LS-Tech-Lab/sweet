@@ -40,7 +40,7 @@ export async function exportarRespaldo(): Promise<void> {
   if (archivo.exists) archivo.delete();
   archivo.create();
   archivo.write(JSON.stringify(respaldo, null, 2));
-  await Sharing.shareAsync(archivo.uri, { mimeType: 'application/json', dialogTitle: 'Guardar respaldo', UTI: 'public.json' });
+  await Sharing.shareAsync(archivo.uri, { mimeType: 'application/json', dialogTitle: 'Guardar copia', UTI: 'public.json' });
   await guardarAjuste('ultimo_respaldo', new Date().toISOString());
 }
 

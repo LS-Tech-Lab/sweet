@@ -47,3 +47,9 @@ export async function listarMovimientos(desde: string, hasta: string, limite = 5
     [desde, hasta, desde, hasta, desde, hasta, limite]
   );
 }
+
+/** Un solo movimiento, para su pantalla de detalle. */
+export async function obtenerMovimiento(tipo: Movimiento['tipo'], id: string): Promise<Movimiento | null> {
+  const todos = await listarMovimientos('0000-01-01', '9999-12-31', 100000);
+  return todos.find((m) => m.tipo === tipo && m.id === id) ?? null;
+}

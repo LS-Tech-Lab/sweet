@@ -27,6 +27,7 @@ export default function Sincronizacion() {
   const [email, setEmail] = useState('');
   const [clave, setClave] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  const [verConexion, setVerConexion] = useState(false);
   useEffect(() => setCfg(datos.config), [datos.config]);
 
   const listaConfig = configCompleta(datos.config);
@@ -69,13 +70,17 @@ export default function Sincronizacion() {
         {datos.sesion && listaConfig && <Boton titulo="Reintentar conexión" variante="secundario" compacto onPress={() => ejecutar(async () => void (await conectarSync()))} cargando={ocupado} />}
       </Seccion>
 
+      {!listaConfig || verConexion ? (
       <Seccion titulo="1 · Conexión a la nube">
-        <Text style={{ color: colores.suave }}>Los 3 datos salen de tu proyecto de Supabase y de tu instancia de PowerSync (guía en docs/NUBE.md). Se guardan solo en este teléfono.</Text>
-        <Campo etiqueta="Supabase URL" value={cfg.supabaseUrl} onChangeText={(t) => setCfg({ ...cfg, supabaseUrl: t })} autoCapitalize="none" autoCorrect={false} placeholder="https://xxxx.supabase.co" />
-        <Campo etiqueta="Supabase anon key" value={cfg.supabaseAnonKey} onChangeText={(t) => setCfg({ ...cfg, supabaseAnonKey: t })} autoCapitalize="none" autoCorrect={false} placeholder="eyJ…" />
-        <Campo etiqueta="PowerSync URL" value={cfg.powersyncUrl} onChangeText={(t) => setCfg({ ...cfg, powersyncUrl: t })} autoCapitalize="none" autoCorrect={false} placeholder="https://xxxx.powersync.journeyapps.com" />
+        <Text style={{ color: colores.suave }}>Los 3 datos salen de tu proyecto de Supabase y de tu instancia de PowerSync. Se guardan solo en este teléfono.</Text>
+        <Campo etiqueta="Dirección de Supabase (URL)" value={cfg.supabaseUrl} onChangeText={(t) => setCfg({ ...cfg, supabaseUrl: t })} autoCapitalize="none" autoCorrect={false} placeholder="https://xxxx.supabase.co" />
+        <Campo etiqueta="Clave pública de Supabase (anon key)" value={cfg.supabaseAnonKey} onChangeText={(t) => setCfg({ ...cfg, supabaseAnonKey: t })} autoCapitalize="none" autoCorrect={false} placeholder="eyJ…" />
+        <Campo etiqueta="Dirección de PowerSync (URL)" value={cfg.powersyncUrl} onChangeText={(t) => setCfg({ ...cfg, powersyncUrl: t })} autoCapitalize="none" autoCorrect={false} placeholder="https://xxxx.powersync.journeyapps.com" />
         <Boton titulo="Guardar conexión" variante="secundario" onPress={() => ejecutar(async () => { await guardarConfig(cfg); Alert.alert('Guardado', 'Ahora inicia sesión.'); })} cargando={ocupado} />
       </Seccion>
+      ) : (
+        <Boton titulo="Avanzado: datos de conexión" variante="secundario" onPress={() => setVerConexion(true)} />
+      )}
 
       <Seccion titulo="2 · Cuenta">
         {datos.sesion ? (

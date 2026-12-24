@@ -15,6 +15,8 @@ export function Chip({ etiqueta, activo, onPress }: Props) {
       style={{
         paddingHorizontal: 14,
         paddingVertical: 8,
+        minHeight: 48,
+        justifyContent: 'center',
         borderRadius: radio.pill,
         borderWidth: 1.5,
         borderColor: activo ? colores.primario : colores.bordeFuerte,

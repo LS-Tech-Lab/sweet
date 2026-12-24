@@ -39,7 +39,7 @@ export function FormularioEncargo({ inicial, plantilla, clienteIdInicial, onGuar
     setPrecio((p) => String(Math.round(((parseMonto(p) ?? 0) + total) * 100) / 100));
   };
 
-  const guardar = async () => {
+  const guardar = async (cancelacionConfirmada = false) => {
     const e: Record<string, string> = {};
     const total = parseMonto(precio);
     const ab = parseMonto(abono);
@@ -50,6 +50,13 @@ export function FormularioEncargo({ inicial, plantilla, clienteIdInicial, onGuar
     if (total !== null && ab !== null && !inicial && ab > total) e.abono = 'El abono no puede superar el precio';
     setErrores(e);
     if (Object.keys(e).length > 0) return;
+    if (!cancelacionConfirmada && inicial && estado === 'cancelado' && inicial.estado !== 'cancelado') {
+      Alert.alert('¿Cancelar este encargo?', 'Se apagan sus recordatorios.', [
+        { text: 'No, volver', style: 'cancel' },
+        { text: 'Sí, cancelarlo', style: 'destructive', onPress: () => guardar(true) },
+      ]);
+      return;
+    }
 
     setGuardando(true);
     try {
@@ -90,7 +97,7 @@ export function FormularioEncargo({ inicial, plantilla, clienteIdInicial, onGuar
         <Campo etiqueta="Abono inicial (opcional)" value={abono} onChangeText={setAbono} keyboardType="decimal-pad" error={errores.abono} placeholder="0" />
       )}
       <Campo etiqueta="Notas" value={notas} onChangeText={setNotas} multiline />
-      <Boton titulo="Guardar" onPress={guardar} cargando={guardando} />
+      <Boton titulo="Guardar" onPress={() => guardar()} cargando={guardando} />
     </Pantalla>
   );
 }

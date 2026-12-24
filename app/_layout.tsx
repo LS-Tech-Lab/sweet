@@ -122,6 +122,7 @@ export default function RootLayout() {
         <Stack.Screen name="costeo/index" options={{ title: 'Materiales y recetas' }} />
         <Stack.Screen name="costeo/material" options={{ title: 'Material' }} />
         <Stack.Screen name="costeo/receta" options={{ title: 'Receta' }} />
+        <Stack.Screen name="movimiento" options={{ title: 'Movimiento' }} />
         <Stack.Screen name="resumen" options={{ title: 'Resumen mensual' }} />
         <Stack.Screen name="sync" options={{ title: 'Sincronización' }} />
         <Stack.Screen name="registro/pago" options={{ title: 'Registrar pago' }} />

@@ -3,7 +3,7 @@ import { es } from 'date-fns/locale';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Linking, Platform, Switch, View } from 'react-native';
+import { Alert, Linking, Switch, View } from 'react-native';
 import { Text } from '../../src/components/Texto';
 import { Boton } from '../../src/components/Boton';
 import { Campo } from '../../src/components/Campo';
@@ -14,7 +14,6 @@ import { Tarjeta } from '../../src/components/Tarjeta';
 import { obtenerAjuste } from '../../src/db/repos/ajustes';
 import { useCargar } from '../../src/hooks/useCargar';
 import { pedirPermisos, permisosConcedidos, programarNotificacion } from '../../src/services/notificaciones';
-import { VERSION_RESPALDO } from '../../src/services/respaldoNucleo';
 import { aplicarRespaldo, exportarRespaldo, leerRespaldoDeArchivo, resumenRespaldo } from '../../src/services/respaldo';
 import {
   activarRecordatorioRespaldo,
@@ -122,7 +121,7 @@ export default function Ajustes() {
       await exportarRespaldo();
       recargar();
     } catch (e) {
-      Alert.alert('No se pudo exportar', msg(e));
+      Alert.alert('No se pudo guardar la copia', msg(e));
     } finally {
       setOcupado(null);
     }
@@ -135,8 +134,8 @@ export default function Ajustes() {
       setOcupado(null);
       if (!r) return;
       Alert.alert(
-        'Importar respaldo',
-        `Contiene: ${resumenRespaldo(r)}.\n\nEsto REEMPLAZARÁ todos los datos actuales de la app (las fotos de referencia no van en el respaldo y se borrarán). Si no estás seguro, exporta un respaldo antes.`,
+        'Recuperar una copia',
+        `Contiene: ${resumenRespaldo(r)}.\n\nEsto REEMPLAZARÁ todos los datos actuales de la app (las fotos de referencia no van en la copia y se borrarán). Si no estás seguro, guarda una copia antes.`,
         [
           { text: 'Cancelar', style: 'cancel' },
           {
@@ -146,10 +145,10 @@ export default function Ajustes() {
               setOcupado('importar');
               try {
                 await aplicarRespaldo(r);
-                Alert.alert('Respaldo importado', `Se restauró: ${resumenRespaldo(r)}.`);
+                Alert.alert('Copia recuperada', `Se restauró: ${resumenRespaldo(r)}.`);
                 recargar();
               } catch (e) {
-                Alert.alert('No se pudo importar', `${msg(e)}\n\nTus datos actuales no se modificaron.`);
+                Alert.alert('No se pudo recuperar', `${msg(e)}\n\nTus datos actuales no se modificaron.`);
               } finally {
                 setOcupado(null);
               }
@@ -166,7 +165,6 @@ export default function Ajustes() {
   return (
     <Pantalla>
       <Seccion titulo="Negocio">
-        <Boton titulo="Sincronización entre dispositivos" onPress={() => router.push('/sync')} />
         <Boton titulo="Catálogo de productos" variante="secundario" onPress={() => router.push('/catalogo')} />
         <Boton titulo="Materiales y recetas" variante="secundario" onPress={() => router.push('/costeo')} />
       </Seccion>
@@ -216,6 +214,21 @@ export default function Ajustes() {
         )}
       </Seccion>
 
+      <Seccion titulo="Copia de seguridad">
+        <Text style={{ color: colores.suave }}>
+          Guarda una copia de tus datos fuera del teléfono (Drive, correo, etc.). Recuperarla reemplaza todo lo actual. Las fotos de referencia no van en la copia.
+        </Text>
+        <Text style={{ color: colores.texto, fontWeight: '600' }}>
+          Última copia: {datos.ultimo ? format(new Date(datos.ultimo), "d 'de' MMM yyyy, HH:mm", { locale: es }) : 'nunca'}
+        </Text>
+        <Tarjeta style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Text style={{ flex: 1, color: colores.texto }}>Recordarme cada domingo (6 p. m.) guardar una copia</Text>
+          <Switch value={datos.semanal} onValueChange={cambiarSemanal} trackColor={{ true: colores.primario, false: colores.borde }} thumbColor="#FFFFFF" />
+        </Tarjeta>
+        <Boton titulo="Guardar copia de mis datos" onPress={exportar} cargando={ocupado === 'exportar'} deshabilitado={ocupado !== null} />
+        <Boton titulo="Recuperar una copia" variante="secundario" onPress={importar} cargando={ocupado === 'importar'} deshabilitado={ocupado !== null} />
+      </Seccion>
+
       <Seccion titulo="Notificaciones">
         <Tarjeta>
           <Text style={{ color: colores.texto }}>
@@ -224,25 +237,13 @@ export default function Ajustes() {
               {datos.permisos ? 'Activadas' : 'Desactivadas'}
             </Text>
           </Text>
-          {Platform.OS === 'android' && <Text style={{ color: colores.suave, fontSize: 12 }}>Canal: Recordatorios de encargos</Text>}
         </Tarjeta>
         {!datos.permisos && <Boton titulo="Activar notificaciones" onPress={activar} />}
         <Boton titulo="Enviar notificación de prueba" variante="secundario" onPress={probar} />
       </Seccion>
 
-      <Seccion titulo="Respaldo">
-        <Text style={{ color: colores.suave }}>
-          Exporta todos tus datos a un archivo JSON y guárdalo fuera del teléfono (Drive, correo, etc.). Importar reemplaza todo lo actual. Las fotos de referencia no se incluyen en el archivo.
-        </Text>
-        <Text style={{ color: colores.texto, fontWeight: '600' }}>
-          Último respaldo: {datos.ultimo ? format(new Date(datos.ultimo), "d 'de' MMM yyyy, HH:mm", { locale: es }) : 'nunca'}
-        </Text>
-        <Tarjeta style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Text style={{ flex: 1, color: colores.texto }}>Recordarme cada domingo (6 p. m.) exportar el respaldo</Text>
-          <Switch value={datos.semanal} onValueChange={cambiarSemanal} trackColor={{ true: colores.primario, false: colores.borde }} thumbColor="#FFFFFF" />
-        </Tarjeta>
-        <Boton titulo="Exportar respaldo" onPress={exportar} cargando={ocupado === 'exportar'} deshabilitado={ocupado !== null} />
-        <Boton titulo="Importar respaldo" variante="secundario" onPress={importar} cargando={ocupado === 'importar'} deshabilitado={ocupado !== null} />
+      <Seccion titulo="Otros teléfonos">
+        <Boton titulo="Sincronización entre dispositivos" variante="secundario" onPress={() => router.push('/sync')} />
       </Seccion>
 
       <Seccion titulo="Acerca de">
@@ -250,10 +251,6 @@ export default function Ajustes() {
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text style={{ color: colores.suave }}>Sweet Mila's · versión</Text>
             <Text style={{ color: colores.texto, fontWeight: '600' }}>{Constants.expoConfig?.version ?? '1.0.0'}</Text>
-          </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ color: colores.suave }}>Versión del esquema de datos</Text>
-            <Text style={{ color: colores.texto, fontWeight: '600' }}>{VERSION_RESPALDO}</Text>
           </View>
         </Tarjeta>
       </Seccion>

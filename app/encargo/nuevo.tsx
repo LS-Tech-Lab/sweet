@@ -5,6 +5,8 @@ import { crearEncargo, obtenerEncargo } from '../../src/db/repos/encargos';
 import { useCargar } from '../../src/hooks/useCargar';
 import { sincronizarRecordatorios } from '../../src/services/recordatoriosEncargo';
 import { EncargoDetalle } from '../../src/types';
+import { mensajeConfirmacion } from '../../src/utils/mensajes';
+import { abrirWhatsApp } from '../../src/utils/whatsapp';
 
 export default function NuevoEncargo() {
   const router = useRouter();
@@ -25,8 +27,14 @@ export default function NuevoEncargo() {
       onGuardar={async (d, abono) => {
         const id = await crearEncargo(d, abono);
         const { avisos } = await sincronizarRecordatorios(id);
-        if (avisos.length) Alert.alert('Aviso', avisos.join('\n'));
         router.replace(`/encargo/${id}`);
+        const nuevo = await obtenerEncargo(id);
+        Alert.alert('Encargo guardado', avisos.join('\n') || undefined, [
+          { text: 'Cerrar', style: 'cancel' },
+          ...(nuevo?.cliente_telefono
+            ? [{ text: 'Confirmar por WhatsApp', onPress: () => abrirWhatsApp(nuevo.cliente_telefono, mensajeConfirmacion(nuevo)) }]
+            : []),
+        ]);
       }}
     />
   );

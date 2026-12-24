@@ -21,7 +21,7 @@ export default function TabsLayout() {
         headerRight: () => <EstadoSync />,
         headerTitleStyle: { fontFamily: FUENTE.extranegrita, fontSize: 24, color: colores.texto },
         tabBarActiveTintColor: colores.primario,
-        tabBarInactiveTintColor: '#8C7B73',
+        tabBarInactiveTintColor: colores.ejemplo,
         tabBarLabelStyle: { fontFamily: FUENTE.seminegrita, fontSize: 11 },
         tabBarStyle: { backgroundColor: '#FFFFFF', borderTopColor: colores.borde },
       }}
@@ -30,7 +30,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="encargos" options={{ title: 'Encargos', tabBarIcon: icono('list-outline', 'list') }} />
       <Tabs.Screen name="clientes" options={{ title: 'Clientes', tabBarIcon: icono('people-outline', 'people') }} />
       <Tabs.Screen name="caja" options={{ title: 'Caja', tabBarIcon: icono('wallet-outline', 'wallet') }} />
-      <Tabs.Screen name="ajustes" options={{ title: 'Ajustes', tabBarIcon: icono('settings-outline', 'settings') }} />
+      <Tabs.Screen name="ajustes" options={{ title: 'Más', tabBarIcon: icono('menu-outline', 'menu') }} />
     </Tabs>
   );
 }

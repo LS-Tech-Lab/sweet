@@ -14,7 +14,7 @@ export function Campo({ etiqueta, error, style, onFocus, onBlur, ...resto }: Pro
     <View style={{ gap: 5 }}>
       <Text style={estilos.etiqueta}>{etiqueta}</Text>
       <TextInput
-        placeholderTextColor="#A8978F"
+        placeholderTextColor={colores.ejemplo}
         onFocus={(e) => {
           setFoco(true);
           onFocus?.(e);

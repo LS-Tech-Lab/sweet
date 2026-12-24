@@ -4,12 +4,8 @@ import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { Boton } from '../../src/components/Boton';
 import { GrupoTitulo } from '../../src/components/GrupoTitulo';
 import { Text } from '../../src/components/Texto';
-import { eliminarCompra } from '../../src/db/repos/compras';
-import { eliminarGasto } from '../../src/db/repos/gastos';
-import { eliminarPago } from '../../src/db/repos/pagos';
 import { useCargar } from '../../src/hooks/useCargar';
 import { Balance, Movimiento, listarMovimientos, obtenerBalance } from '../../src/services/balance';
-import { sincronizarRecordatorios } from '../../src/services/recordatoriosEncargo';
 import { colores } from '../../src/theme';
 import { aFecha, etiquetaFecha, hoyISO } from '../../src/utils/fechas';
 import { dinero } from '../../src/utils/moneda';
@@ -40,7 +36,7 @@ function Bloque({ titulo, b }: { titulo: string; b: Balance }) {
 
 export default function Caja() {
   const router = useRouter();
-  const { datos, cargando, error, recargar } = useCargar(
+  const { datos, cargando, error } = useCargar(
     async () => {
       const hoy = hoyISO();
       const desde = aFecha(startOfMonth(new Date()));
@@ -51,25 +47,11 @@ export default function Caja() {
     { dia: vacio, mes: vacio, movimientos: [] as Movimiento[] }
   );
 
-  const eliminar = (m: Movimiento) =>
-    Alert.alert('Eliminar movimiento', `${ETIQUETA[m.tipo]} de ${dinero(m.monto)}`, [
+  const nuevaCompra = () =>
+    Alert.alert('Nueva compra', '«Por materiales» actualiza los precios de tus recetas.', [
       { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Eliminar',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            if (m.tipo === 'pago') {
-              await eliminarPago(m.id);
-              if (m.encargo_id) await sincronizarRecordatorios(m.encargo_id).catch(() => {});
-            } else if (m.tipo === 'compra') await eliminarCompra(m.id);
-            else await eliminarGasto(m.id);
-            recargar();
-          } catch (e) {
-            Alert.alert('No se pudo eliminar', e instanceof Error ? e.message : String(e));
-          }
-        },
-      },
+      { text: 'Solo el monto', onPress: () => router.push('/registro/compra') },
+      { text: 'Por materiales', onPress: () => router.push('/registro/compra-detallada') },
     ]);
 
   if (cargando) return null;
@@ -79,7 +61,7 @@ export default function Caja() {
     <ScrollView style={{ flex: 1, backgroundColor: colores.fondo }} contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingBottom: 4 }}>
         <View style={{ flex: 1 }}><Boton compacto titulo="+ Pago" onPress={() => router.push('/registro/pago')} /></View>
-        <View style={{ flex: 1 }}><Boton compacto variante="secundario" titulo="+ Compra" onPress={() => router.push('/registro/compra')} /></View>
+        <View style={{ flex: 1 }}><Boton compacto variante="secundario" titulo="+ Compra" onPress={nuevaCompra} /></View>
         <View style={{ flex: 1 }}><Boton compacto variante="secundario" titulo="+ Gasto" onPress={() => router.push('/registro/gasto')} /></View>
       </View>
       {!!error && <Text style={{ color: colores.peligro, paddingHorizontal: 20 }}>{error}</Text>}
@@ -90,14 +72,14 @@ export default function Caja() {
         <Boton titulo="Ver resumen mensual" variante="secundario" onPress={() => router.push('/resumen')} />
       </View>
 
-      <GrupoTitulo titulo="Movimientos del mes" derecha={<Text style={{ fontSize: 12, color: colores.suave }}>Toca uno para eliminarlo</Text>} />
+      <GrupoTitulo titulo="Movimientos del mes" derecha={<Text style={{ fontSize: 12, color: colores.suave }}>Toca uno para ver el detalle</Text>} />
       {movimientos.length === 0 && <Text style={{ color: colores.suave, paddingHorizontal: 20, paddingVertical: 8 }}>Aún no hay movimientos este mes.</Text>}
       {movimientos.map((m) => {
         const ingreso = m.tipo === 'pago';
         return (
           <Pressable
             key={`${m.tipo}-${m.id}`}
-            onPress={() => eliminar(m)}
+            onPress={() => router.push({ pathname: '/movimiento', params: { tipo: m.tipo, id: m.id } })}
             style={({ pressed }) => ({ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: colores.borde, backgroundColor: pressed ? colores.fondoSuave : colores.fondo })}
           >
             <View style={{ flex: 1 }}>

@@ -24,7 +24,7 @@ export default function Clientes() {
             value={busqueda}
             onChangeText={setBusqueda}
             placeholder="Buscar cliente"
-            placeholderTextColor="#A8978F"
+            placeholderTextColor={colores.ejemplo}
             style={{ flex: 1, paddingVertical: 11, fontSize: 16, fontFamily: FUENTE.media, color: colores.texto }}
           />
         </View>

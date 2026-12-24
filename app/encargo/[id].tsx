@@ -20,7 +20,7 @@ import { useCargar } from '../../src/hooks/useCargar';
 import { compartirComprobante } from '../../src/services/comprobante';
 import { borrarFotosDeEncargo } from '../../src/services/fotos';
 import { cancelarRecordatorios, sincronizarRecordatorios } from '../../src/services/recordatoriosEncargo';
-import { colores } from '../../src/theme';
+import { colorBarra, colores } from '../../src/theme';
 import { ESTADOS_FINALES, ETIQUETA_RECORDATORIO, EncargoDetalle, Estado, Foto, Pago, Recordatorio } from '../../src/types';
 import { etiquetaFecha, etiquetaLarga } from '../../src/utils/fechas';
 import { mensajeConfirmacion, mensajeListo, mensajeSaldo } from '../../src/utils/mensajes';
@@ -58,6 +58,8 @@ export default function DetalleEncargo() {
   );
   const { e, pagos, recs, fotos } = datos;
   const [generando, setGenerando] = useState(false);
+  const [verOpciones, setVerOpciones] = useState(false);
+  const [verMensajes, setVerMensajes] = useState(false);
 
   if (cargando) return null;
   if (!e) return <Vacio texto="Encargo no encontrado" />;
@@ -72,6 +74,7 @@ export default function DetalleEncargo() {
         if (avisos.length) Alert.alert('Aviso', avisos.join('\n'));
       }
       recargar();
+      if (estado === 'entregado') Alert.alert('Encargo entregado', saldo > 0.004 ? `Falta cobrar ${dinero(saldo)}.` : 'Está pagado por completo.');
     } catch (err) {
       Alert.alert('No se pudo cambiar el estado', err instanceof Error ? err.message : String(err));
     }
@@ -79,6 +82,13 @@ export default function DetalleEncargo() {
 
   const cambiar = (estado: Estado) => {
     if (estado === e.estado) return;
+    if (estado === 'cancelado') {
+      Alert.alert('¿Cancelar este encargo?', 'Se apagan sus recordatorios.', [
+        { text: 'No, volver', style: 'cancel' },
+        { text: 'Sí, cancelarlo', style: 'destructive', onPress: () => aplicarEstado(estado) },
+      ]);
+      return;
+    }
     if (estado === 'entregado' && e.saldo > 0.004) {
       Alert.alert('Saldo pendiente', `Aún falta cobrar ${dinero(e.saldo)}. ¿Marcar como entregado de todos modos?`, [
         { text: 'Cancelar', style: 'cancel' },
@@ -110,14 +120,21 @@ export default function DetalleEncargo() {
 
   const saldo = Math.max(e.saldo, 0);
 
-  const whatsapp = () => {
-    Alert.alert('Enviar por WhatsApp', `Mensaje para ${e.cliente_nombre}`, [
-      { text: 'Confirmar pedido', onPress: () => abrirWhatsApp(e.cliente_telefono, mensajeConfirmacion(e)) },
-      { text: 'Pedido listo', onPress: () => abrirWhatsApp(e.cliente_telefono, mensajeListo(e)) },
-      ...(saldo > 0.004 ? [{ text: 'Recordar saldo', onPress: () => abrirWhatsApp(e.cliente_telefono, mensajeSaldo(e)) }] : []),
-      { text: 'Cancelar', style: 'cancel' as const },
-    ]);
-  };
+  // Lista propia: las ventanas de aviso de Android solo admiten 3 botones.
+  const mensajes = [
+    { titulo: 'Confirmar pedido', texto: () => mensajeConfirmacion(e) },
+    { titulo: 'Avisar que está listo', texto: () => mensajeListo(e) },
+    ...(saldo > 0.004 ? [{ titulo: 'Recordar saldo', texto: () => mensajeSaldo(e) }] : []),
+  ];
+
+  const siguiente: { titulo: string; estado: Estado } | null =
+    e.estado === 'pendiente'
+      ? { titulo: 'Empezar a preparar', estado: 'en_preparacion' }
+      : e.estado === 'en_preparacion'
+        ? { titulo: 'Marcar como listo', estado: 'listo' }
+        : e.estado === 'listo'
+          ? { titulo: 'Marcar como entregado', estado: 'entregado' }
+          : null;
 
   const comprobante = async () => {
     setGenerando(true);
@@ -132,7 +149,7 @@ export default function DetalleEncargo() {
 
   return (
     <Pantalla>
-      <Tarjeta>
+      <Tarjeta style={{ borderLeftWidth: 4, borderLeftColor: colorBarra[e.estado] }}>
         <EstadoBadge estado={e.estado} />
         <Text style={{ fontSize: 20, fontWeight: '700', color: colores.texto }}>{e.cliente_nombre}</Text>
         <Text style={{ color: colores.texto }}>{e.descripcion}</Text>
@@ -146,6 +163,23 @@ export default function DetalleEncargo() {
         <Fila k="Saldo" v={dinero(saldo)} color={saldo > 0 ? colores.peligro : colores.exito} bs={saldo} />
       </Tarjeta>
 
+      {siguiente && <Boton titulo={siguiente.titulo} onPress={() => cambiar(siguiente.estado)} />}
+      {saldo > 0.004 && e.estado !== 'cancelado' && (
+        <Boton
+          titulo="Cobrar saldo"
+          variante={siguiente ? 'secundario' : 'primario'}
+          onPress={() => router.push({ pathname: '/registro/pago', params: { encargoId: String(id) } })}
+        />
+      )}
+      <Boton titulo="Enviar por WhatsApp" variante="secundario" onPress={() => setVerMensajes((v) => !v)} />
+      {verMensajes && (
+        <Tarjeta>
+          {mensajes.map((m) => (
+            <Boton key={m.titulo} titulo={m.titulo} variante="secundario" onPress={() => { setVerMensajes(false); abrirWhatsApp(e.cliente_telefono, m.texto()); }} />
+          ))}
+        </Tarjeta>
+      )}
+
       <SeccionFotos encargoId={id} fotos={fotos} onCambio={recargar} />
 
       <Tarjeta>
@@ -154,13 +188,6 @@ export default function DetalleEncargo() {
         {pagos.map((p) => (
           <Fila key={p.id} k={`${etiquetaFecha(p.fecha)} · ${p.tipo === 'abono' ? 'Abono' : 'Saldo'}`} v={dinero(p.monto)} />
         ))}
-        {saldo > 0 && e.estado !== 'cancelado' && (
-          <Boton
-            titulo="Registrar pago"
-            variante="secundario"
-            onPress={() => router.push({ pathname: '/registro/pago', params: { encargoId: String(id) } })}
-          />
-        )}
       </Tarjeta>
 
       <Tarjeta>
@@ -186,14 +213,17 @@ export default function DetalleEncargo() {
         })}
       </Tarjeta>
 
-      <Text style={{ fontSize: 13, color: colores.suave, fontWeight: '600' }}>Cambiar estado</Text>
-      <SelectorEstado valor={e.estado} onChange={cambiar} />
-
-      <Boton titulo="Enviar por WhatsApp" variante="secundario" onPress={whatsapp} />
-      <Boton titulo="Compartir comprobante (PDF)" variante="secundario" onPress={comprobante} cargando={generando} />
-      <Boton titulo="Duplicar encargo" variante="secundario" onPress={() => router.push({ pathname: '/encargo/nuevo', params: { duplicarDe: String(id) } })} />
-      <Boton titulo="Editar encargo" variante="secundario" onPress={() => router.push(`/encargo/editar/${id}`)} />
-      <Boton titulo="Eliminar encargo" variante="peligro" onPress={eliminar} />
+      <Boton titulo={verOpciones ? 'Ocultar opciones' : 'Más opciones'} variante="secundario" onPress={() => setVerOpciones((v) => !v)} />
+      {verOpciones && (
+        <>
+          <Text style={{ fontSize: 13, color: colores.suave, fontWeight: '600' }}>Cambiar estado</Text>
+          <SelectorEstado valor={e.estado} onChange={cambiar} />
+          <Boton titulo="Compartir comprobante (PDF)" variante="secundario" onPress={comprobante} cargando={generando} />
+          <Boton titulo="Duplicar encargo" variante="secundario" onPress={() => router.push({ pathname: '/encargo/nuevo', params: { duplicarDe: String(id) } })} />
+          <Boton titulo="Editar encargo" variante="secundario" onPress={() => router.push(`/encargo/editar/${id}`)} />
+          <Boton titulo="Eliminar encargo" variante="peligro" onPress={eliminar} />
+        </>
+      )}
     </Pantalla>
   );
 }

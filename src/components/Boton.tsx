@@ -25,7 +25,7 @@ export function Boton({ titulo, onPress, variante = 'primario', deshabilitado, c
         {
           backgroundColor: primario ? colores.primario : colores.fondo,
           borderColor: primario ? colores.primario : peligro ? '#E3B5B5' : colores.bordeFuerte,
-          minHeight: compacto ? 42 : 48,
+          minHeight: 48,
           paddingHorizontal: compacto ? 10 : 16,
         },
         pressed && { opacity: 0.75 },

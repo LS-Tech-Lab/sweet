@@ -3,6 +3,7 @@ import { es } from 'date-fns/locale';
 import { addDays } from 'date-fns';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
+import { BotonFlotante } from '../../src/components/BotonFlotante';
 import { Bs } from '../../src/components/Bs';
 import { GrupoTitulo } from '../../src/components/GrupoTitulo';
 import { Text } from '../../src/components/Texto';
@@ -52,7 +53,7 @@ export default function Hoy() {
       const ahora = Date.now();
       const recordatorios = recs.filter((r) => parseISO(r.fecha_hora).getTime() > ahora).slice(0, 6);
       const dias = ultimo ? Math.floor((Date.now() - new Date(ultimo).getTime()) / 86400000) : null;
-      const avisoRespaldo = todos.length === 0 ? null : dias === null ? 'Aún no has guardado un respaldo de tus datos.' : dias >= 14 ? `Hace ${dias} días que no guardas un respaldo.` : null;
+      const avisoRespaldo = todos.length === 0 ? null : dias === null ? 'Aún no has guardado una copia de tus datos.' : dias >= 14 ? `Hace ${dias} días que no guardas una copia.` : null;
       return { atrasados, deHoy, proximos, recordatorios, saldos, avisoRespaldo, cobradoHoy };
     },
     { atrasados: [], deHoy: [], proximos: [], recordatorios: [], saldos: [], avisoRespaldo: null as string | null, cobradoHoy: 0 }
@@ -65,7 +66,8 @@ export default function Hoy() {
   if (cargando) return null;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colores.fondo }} contentContainerStyle={{ paddingBottom: 40 }}>
+    <View style={{ flex: 1, backgroundColor: colores.fondo }}>
+    <ScrollView contentContainerStyle={{ paddingBottom: 100 }}>
       <Text style={{ fontSize: 14, fontWeight: '600', color: colores.suave, paddingHorizontal: 20, paddingBottom: 12 }}>
         {fechaHoy.charAt(0).toUpperCase() + fechaHoy.slice(1)}
       </Text>
@@ -119,5 +121,7 @@ export default function Hoy() {
         saldos.map((e) => <Fila key={e.id} izq={e.cliente_nombre} sub={`Entrega ${etiquetaFecha(e.fecha_entrega)}`} der={dinero(e.saldo)} colorDer={colores.peligro} onPress={() => abrir(e.id)} />)
       )}
     </ScrollView>
+    <BotonFlotante etiqueta="+ Nuevo encargo" onPress={() => router.push('/encargo/nuevo')} />
+    </View>
   );
 }

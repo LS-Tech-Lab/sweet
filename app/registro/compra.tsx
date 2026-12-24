@@ -1,5 +1,5 @@
 import { Stack, useRouter } from 'expo-router';
-import { Pressable } from 'react-native';
+import { Alert, Pressable } from 'react-native';
 import { Text } from '../../src/components/Texto';
 import { FormularioEgreso } from '../../src/components/FormularioEgreso';
 import { insertarCompra } from '../../src/db/repos/compras';
@@ -23,6 +23,7 @@ export default function NuevaCompra() {
         onGuardar={async (d) => {
           await insertarCompra(d);
           router.back();
+          Alert.alert('Compra guardada');
         }}
       />
     </>

@@ -14,8 +14,8 @@ export async function activarRecordatorioRespaldo(): Promise<boolean> {
   const viejo = await obtenerAjuste(ID);
   if (viejo) await cancelarNotificacion(viejo);
   const id = await programarSemanal(
-    'Respaldo semanal',
-    "Exporta tu respaldo de Sweet Mila's desde Ajustes para no perder tus datos.",
+    'Copia semanal',
+    "Guarda una copia de Sweet Mila's desde la pestaña Más para no perder tus datos.",
     { ir: 'ajustes' }
   );
   await guardarAjuste(ID, id);

@@ -42,7 +42,7 @@ export default function MaterialesYRecetas() {
       <View style={{ paddingHorizontal: 20, paddingVertical: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colores.fondoSuave, borderRadius: radio.m, paddingHorizontal: 12 }}>
           <Ionicons name="search-outline" size={18} color={colores.suave} />
-          <TextInput value={q} onChangeText={setQ} placeholder="Buscar" placeholderTextColor="#B8A89E" style={{ fontFamily: FUENTE.media, flex: 1, paddingVertical: 11, fontSize: 16, color: colores.texto }} />
+          <TextInput value={q} onChangeText={setQ} placeholder="Buscar" placeholderTextColor={colores.ejemplo} style={{ fontFamily: FUENTE.media, flex: 1, paddingVertical: 11, fontSize: 16, color: colores.texto }} />
         </View>
         {vista === 'materiales' && sinPrecio > 0 && (
           <Text style={{ color: colores.primarioOscuro, fontSize: 12, marginTop: 6 }}>{sinPrecio} material(es) sin precio: las recetas que los usan quedan incompletas.</Text>

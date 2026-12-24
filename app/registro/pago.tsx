@@ -66,6 +66,7 @@ export default function RegistrarPago() {
       // Si ya no queda saldo, se quita el recordatorio de cobro.
       if (restante <= 0.004) await sincronizarRecordatorios(encargo.id).catch(() => {});
       router.back();
+      Alert.alert('Pago guardado', restante <= 0.004 ? 'El encargo quedó pagado.' : `Saldo pendiente: ${dinero(restante)}.`);
     } catch (e) {
       Alert.alert('No se pudo guardar', e instanceof Error ? e.message : String(e));
     } finally {

@@ -10,6 +10,7 @@ export const colores = {
   bordeFuerte: '#D6CCC8',
   texto: '#2B1A12',
   suave: '#6F5F58',
+  ejemplo: '#7D6E67', // textos de ejemplo e iconos inactivos
   primario: '#C9227A',
   primarioOscuro: '#A81864',
   primarioSuave: '#FCE8F3',

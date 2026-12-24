@@ -79,6 +79,7 @@ export default function CompraDetallada() {
       const proveedorId = nombre ? await buscarOCrearProveedor(nombre) : null;
       await insertarCompraDetallada({ fecha, proveedor: nombre || null, proveedor_id: proveedorId }, lineas);
       router.back();
+      Alert.alert('Compra guardada', 'Los precios de tus materiales quedaron actualizados.');
     } catch (e) {
       Alert.alert('No se pudo guardar', e instanceof Error ? e.message : String(e));
     } finally {
@@ -126,7 +127,7 @@ export default function CompraDetallada() {
           {!bor ? (
             <View style={{ flex: 1, padding: 20, gap: 12 }}>
               <Text style={{ fontSize: 22, fontWeight: '800', color: colores.texto }}>¿Qué compraste?</Text>
-              <TextInput value={q} onChangeText={setQ} placeholder="Buscar material" placeholderTextColor="#B8A89E" style={{ fontFamily: FUENTE.media, backgroundColor: colores.tarjeta, borderWidth: 1.5, borderColor: colores.borde, borderRadius: radio.m, paddingHorizontal: 14, paddingVertical: 11, fontSize: 16 }} />
+              <TextInput value={q} onChangeText={setQ} placeholder="Buscar material" placeholderTextColor={colores.ejemplo} style={{ fontFamily: FUENTE.media, backgroundColor: colores.tarjeta, borderWidth: 1.5, borderColor: colores.borde, borderRadius: radio.m, paddingHorizontal: 14, paddingVertical: 11, fontSize: 16 }} />
               <FlatList
                 data={lista}
                 keyExtractor={(m) => String(m.id)}
