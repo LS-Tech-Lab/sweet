@@ -128,6 +128,7 @@ export default function RootLayout() {
         <Stack.Screen name="registro/pago" options={{ title: 'Registrar pago' }} />
         <Stack.Screen name="registro/compra" options={{ title: 'Nueva compra' }} />
         <Stack.Screen name="registro/compra-detallada" options={{ title: 'Compra por materiales' }} />
+        <Stack.Screen name="registro/compra-foto" options={{ title: 'Compra por foto' }} />
         <Stack.Screen name="registro/gasto" options={{ title: 'Nuevo gasto' }} />
       </Stack>
     </>

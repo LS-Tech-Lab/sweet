@@ -38,9 +38,16 @@ export interface LineaCompraInput {
   importe: number;
 }
 
-/** Registra una compra con líneas por material. El total (suma de líneas) queda en `compras.monto`, así Caja la cuenta igual. */
+/** Registra una compra con líneas por material. El total (suma de líneas) queda en `compras.monto` en USD, así Caja la cuenta igual. */
 export async function insertarCompraDetallada(
-  c: { fecha: string; proveedor: string | null; proveedor_id: string | null },
+  c: {
+    fecha: string;
+    proveedor: string | null;
+    proveedor_id: string | null;
+    moneda?: 'USD' | 'VES';
+    tasa_bs?: number | null;
+    origen?: 'manual' | 'foto_factura';
+  },
   lineas: LineaCompraInput[]
 ): Promise<string> {
   const db = await getDb();
@@ -49,8 +56,16 @@ export async function insertarCompraDetallada(
   const descripcion = lineas.length > 3 ? `${nombres}… (${lineas.length} artículos)` : nombres;
   const id = uuid();
   await db.withTransactionAsync(async (tx) => {
-    await tx.runAsync('INSERT INTO compras (id, fecha, proveedor, descripcion, monto, proveedor_id, moneda, origen) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [
-      id, c.fecha, c.proveedor, descripcion, total, c.proveedor_id, 'USD', 'manual',
+    await tx.runAsync('INSERT INTO compras (id, fecha, proveedor, descripcion, monto, proveedor_id, moneda, tasa_bs, origen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [
+      id,
+      c.fecha,
+      c.proveedor,
+      descripcion,
+      total,
+      c.proveedor_id,
+      c.moneda ?? 'USD',
+      c.tasa_bs ?? null,
+      c.origen ?? 'manual',
     ]);
     for (const l of lineas) {
       await tx.runAsync(

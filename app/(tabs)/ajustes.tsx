@@ -13,6 +13,13 @@ import { Seccion } from '../../src/components/Seccion';
 import { Tarjeta } from '../../src/components/Tarjeta';
 import { obtenerAjuste } from '../../src/db/repos/ajustes';
 import { useCargar } from '../../src/hooks/useCargar';
+import {
+  ConfigFactura,
+  MODELO_GEMINI_DEFECTO,
+  cargarConfigFactura,
+  guardarApiKeyGemini,
+  guardarModeloGemini,
+} from '../../src/services/facturaIA';
 import { pedirPermisos, permisosConcedidos, programarNotificacion } from '../../src/services/notificaciones';
 import { aplicarRespaldo, exportarRespaldo, leerRespaldoDeArchivo, resumenRespaldo } from '../../src/services/respaldo';
 import {
@@ -36,17 +43,32 @@ export default function Ajustes() {
       semanal: await recordatorioRespaldoActivo().catch(() => false),
       ultimo: await obtenerAjuste('ultimo_respaldo').catch(() => null),
       tasa: await cargarTasa().catch(() => TASA_VACIA),
+      factura: await cargarConfigFactura().catch(() => ({ apiKey: '', modelo: MODELO_GEMINI_DEFECTO } as ConfigFactura)),
     }),
-    { permisos: false, semanal: false, ultimo: null as string | null, tasa: TASA_VACIA }
+    {
+      permisos: false,
+      semanal: false,
+      ultimo: null as string | null,
+      tasa: TASA_VACIA,
+      factura: { apiKey: '', modelo: MODELO_GEMINI_DEFECTO } as ConfigFactura,
+    }
   );
   const [ocupado, setOcupado] = useState<null | 'exportar' | 'importar'>(null);
   const [tasaTxt, setTasaTxt] = useState('');
   const [actualizando, setActualizando] = useState(false);
   const [errorTasa, setErrorTasa] = useState<string | null>(null);
+  const [geminiKey, setGeminiKey] = useState('');
+  const [geminiModelo, setGeminiModelo] = useState(MODELO_GEMINI_DEFECTO);
+  const [verAvanzadoFactura, setVerAvanzadoFactura] = useState(false);
 
   useEffect(() => {
     setTasaTxt(datos.tasa.tasa ? String(datos.tasa.tasa) : '');
   }, [datos.tasa.tasa]);
+
+  useEffect(() => {
+    setGeminiKey(datos.factura.apiKey);
+    setGeminiModelo(datos.factura.modelo);
+  }, [datos.factura.apiKey, datos.factura.modelo]);
 
   const activar = async () => {
     const ok = await pedirPermisos().catch(() => false);
@@ -244,6 +266,57 @@ export default function Ajustes() {
 
       <Seccion titulo="Otros teléfonos">
         <Boton titulo="Sincronización entre dispositivos" variante="secundario" onPress={() => router.push('/sync')} />
+      </Seccion>
+
+      <Seccion titulo="Lectura de facturas">
+        <Text style={{ color: colores.suave }}>
+          Usa tu clave gratuita de Google (Gemini) para leer compras desde una foto. Se guarda solo en este teléfono.
+        </Text>
+        <Tarjeta>
+          <Text style={{ color: colores.texto }}>
+            Estado:{' '}
+            <Text style={{ fontWeight: '700', color: datos.factura.apiKey ? colores.exito : colores.suave }}>
+              {datos.factura.apiKey ? 'Lista para leer facturas' : 'Sin configurar'}
+            </Text>
+          </Text>
+        </Tarjeta>
+        <Campo
+          etiqueta="Clave de Gemini"
+          value={geminiKey}
+          onChangeText={setGeminiKey}
+          placeholder="AIza..."
+          autoCapitalize="none"
+          autoCorrect={false}
+          secureTextEntry
+        />
+        {verAvanzadoFactura ? (
+          <Campo
+            etiqueta="Modelo (avanzado)"
+            value={geminiModelo}
+            onChangeText={setGeminiModelo}
+            placeholder={MODELO_GEMINI_DEFECTO}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+        ) : (
+          <Boton titulo="Avanzado: modelo de lectura" variante="secundario" compacto onPress={() => setVerAvanzadoFactura(true)} />
+        )}
+        <Boton
+          titulo="Guardar clave de facturas"
+          variante="secundario"
+          onPress={async () => {
+            await guardarApiKeyGemini(geminiKey);
+            await guardarModeloGemini(geminiModelo);
+            recargar();
+            Alert.alert('Guardado', geminiKey.trim() ? 'Ya puedes registrar compras por foto.' : 'Se quitó la clave de facturas.');
+          }}
+        />
+        <Boton
+          titulo="Abrir Google AI Studio"
+          variante="secundario"
+          compacto
+          onPress={() => Linking.openURL('https://aistudio.google.com/apikey').catch(() => {})}
+        />
       </Seccion>
 
       <Seccion titulo="Acerca de">

@@ -92,7 +92,16 @@ export default function CompraDetallada() {
 
   return (
     <Pantalla>
-      <Stack.Screen options={{ title: 'Compra por materiales' }} />
+      <Stack.Screen
+        options={{
+          title: 'Compra por materiales',
+          headerRight: () => (
+            <Pressable onPress={() => router.replace('/registro/compra-foto')} hitSlop={10}>
+              <Text style={{ color: colores.primarioOscuro, fontWeight: '700' }}>Foto</Text>
+            </Pressable>
+          ),
+        }}
+      />
       <SelectorFecha fecha={fecha} onChange={setFecha} />
       <Campo etiqueta="Proveedor (opcional)" value={proveedor} onChangeText={setProveedor} autoCapitalize="words" />
       {datos.proveedores.length > 0 && (
